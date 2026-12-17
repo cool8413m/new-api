@@ -87,6 +87,10 @@ func InitRoutes(router *gin.Engine) {
 		group.GET("/discount/audit", customhttp.ListDiscountAudit)
 		group.POST("/discount/quote", customhttp.QuoteDiscount)
 
+		group.GET("/integration/overview", customhttp.GetIntegrationOverview)
+		group.GET("/integration/plugin-template", customhttp.DownloadIntegrationPluginTemplate)
+		group.GET("/integration/plugin-sdk", customhttp.DownloadIntegrationPluginSDK)
+
 		group.GET("/storage/backends", customhttp.ListStorageBackends)
 		group.POST("/storage/backends", customhttp.SaveStorageBackend)
 		group.DELETE("/storage/backends/:id", customhttp.DeleteStorageBackend)

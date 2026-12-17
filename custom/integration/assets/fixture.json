@@ -1,0 +1,78 @@
+{
+  "unixNow": 1700000000,
+  "cases": [
+    {
+      "name": "build submit request",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "model": "partner-video-1",
+          "upstreamModel": "partner-video-1",
+          "baseUrl": "https://api.vendor.example",
+          "apiKey": "vendor-key",
+          "requestBody": { "prompt": "A paper boat on a calm lake", "duration": 6 }
+        }
+      ],
+      "expected": {
+        "url": "https://api.vendor.example/v1/jobs",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "Authorization": "Bearer vendor-key"
+        },
+        "body": {
+          "model": "partner-video-1",
+          "prompt": "A paper boat on a calm lake",
+          "seconds": 6
+        }
+      }
+    },
+    {
+      "name": "parse submit response",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {},
+        { "status": 201, "headers": {}, "body": { "id": "job_123", "status": "queued" } }
+      ],
+      "expected": {
+        "taskId": "job_123",
+        "taskData": { "id": "job_123", "status": "queued" }
+      }
+    },
+    {
+      "name": "build query request",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://api.vendor.example",
+          "apiKey": "vendor-key",
+          "taskId": "job_123"
+        }
+      ],
+      "expected": {
+        "url": "https://api.vendor.example/v1/jobs/job_123",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json",
+          "Authorization": "Bearer vendor-key"
+        }
+      }
+    },
+    {
+      "name": "parse running task",
+      "hook": "parseTaskResult",
+      "args": [{}, { "status": "running", "seconds": 6 }],
+      "expected": { "status": "IN_PROGRESS" }
+    },
+    {
+      "name": "parse completed task",
+      "hook": "parseTaskResult",
+      "args": [{}, { "status": "succeeded", "video_url": "https://cdn.vendor.example/video.mp4" }],
+      "expected": {
+        "status": "SUCCESS",
+        "url": "https://cdn.vendor.example/video.mp4"
+      }
+    }
+  ]
+}

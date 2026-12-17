@@ -695,3 +695,15 @@ SHUTDOWN_TIMEOUT_SECONDS=120
 - 指标抓取 `/custom/metrics` 建议配置 `metrics.token` 并仅向监控网络开放
 - 多节点不要求 sticky session，会话与限流状态由共享数据库/Redis 维护
 - 异地部署时需重点关注跨地域数据库/Redis 延迟、超时和重连；不建议应用层直连跨地域从库做鉴权或计费读取
+
+---
+
+## 14. Agent 与开源合作方集成（E8）
+
+- 控制台新增 `/console/integration`（开放集成）：展示公网地址、兼容接口、Agent 配置示例，并支持下载插件模板和 SDK。
+- 管理接口：
+  - `GET /api/custom/integration/overview`
+  - `GET /api/custom/integration/plugin-template`
+  - `GET /api/custom/integration/plugin-sdk`
+- 插件模板包包含可直接通过 `new-api plugin lint/test` 的最小任务插件、fixture、TypeScript 类型声明和 JSON Schema。
+- 完整 Agent 接入、OpenAI/Claude Code/Responses API 配置、插件开发与安全边界见 [`docs/integration-guide.md`](./integration-guide.md)。

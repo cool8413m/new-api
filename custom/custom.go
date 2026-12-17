@@ -1,6 +1,7 @@
 package custom
 
 import (
+	customalert "github.com/QuantumNous/new-api/custom/alert"
 	customfilestore "github.com/QuantumNous/new-api/custom/filestore"
 	customhttp "github.com/QuantumNous/new-api/custom/httpapi"
 	customqueue "github.com/QuantumNous/new-api/custom/queue"
@@ -24,6 +25,7 @@ func Init() {
 // Start launches background components after upstream adaptor factories and
 // resource hooks are wired. It is called once from main before serving.
 func Start() {
+	service.RegisterSystemTaskHandler(customalert.NewEvaluatorHandler())
 	customqueue.Start()
 }
 
@@ -57,6 +59,19 @@ func InitRoutes(router *gin.Engine) {
 		group.GET("/queue/tasks", customhttp.ListQueueTasks)
 		group.POST("/queue/tasks/:task_id/priority", customhttp.SetQueueTaskPriority)
 
+		group.GET("/alert/catalog", customhttp.GetAlertCatalog)
+		group.GET("/alert/rules", customhttp.ListAlertRules)
+		group.POST("/alert/rules", customhttp.SaveAlertRule)
+		group.DELETE("/alert/rules/:id", customhttp.DeleteAlertRule)
+		group.POST("/alert/rules/:id/silence", customhttp.SilenceAlertRule)
+		group.GET("/alert/events", customhttp.ListAlertEvents)
+		group.POST("/alert/events/:id/ack", customhttp.AckAlertEvent)
+		group.GET("/alert/overview", customhttp.GetAlertOverview)
+		group.GET("/alert/channels", customhttp.ListAlertChannels)
+		group.POST("/alert/channels", customhttp.SaveAlertChannel)
+		group.DELETE("/alert/channels/:id", customhttp.DeleteAlertChannel)
+		group.POST("/alert/channels/:id/test", customhttp.TestAlertChannel)
+
 		group.GET("/storage/backends", customhttp.ListStorageBackends)
 		group.POST("/storage/backends", customhttp.SaveStorageBackend)
 		group.DELETE("/storage/backends/:id", customhttp.DeleteStorageBackend)
@@ -72,4 +87,5 @@ func InitRoutes(router *gin.Engine) {
 		group.GET("/storage/stats", customhttp.GetStorageStats)
 	}
 	router.GET("/assets/:id", customhttp.ServePublicAsset)
+	router.GET("/custom/metrics", middleware.DisableCache(), customhttp.ServeMetrics)
 }

@@ -43,6 +43,58 @@ type CustomTaskFailure struct {
 	CreatedAt      int64  `gorm:"bigint;index" json:"created_at"`
 }
 
+type CustomAlertRule struct {
+	ID              int     `gorm:"primaryKey" json:"id"`
+	Name            string  `gorm:"type:varchar(128);not null;default:''" json:"name"`
+	Metric          string  `gorm:"type:varchar(64);not null;index" json:"metric"`
+	Operator        string  `gorm:"type:varchar(8);not null;default:'gt'" json:"operator"`
+	Threshold       float64 `gorm:"not null;default:0" json:"threshold"`
+	WindowSeconds   int     `gorm:"not null;default:0" json:"window_seconds"`
+	DurationSeconds int     `gorm:"not null;default:0" json:"duration_seconds"`
+	Severity        string  `gorm:"type:varchar(16);not null;default:'warning'" json:"severity"`
+	Enabled         bool    `gorm:"not null;index" json:"enabled"`
+	SilenceUntil    int64   `gorm:"bigint;not null;default:0" json:"silence_until"`
+	PendingSince    int64   `gorm:"bigint;not null;default:0" json:"pending_since"`
+	CreatedAt       int64   `gorm:"bigint;index" json:"created_at"`
+	UpdatedAt       int64   `gorm:"bigint" json:"updated_at"`
+}
+
+type CustomAlertEvent struct {
+	ID              int     `gorm:"primaryKey" json:"id"`
+	RuleID          int     `gorm:"index" json:"rule_id"`
+	RuleName        string  `gorm:"type:varchar(128);not null;default:''" json:"rule_name"`
+	Metric          string  `gorm:"type:varchar(64);not null;default:''" json:"metric"`
+	Severity        string  `gorm:"type:varchar(16);not null;default:'warning';index" json:"severity"`
+	Status          string  `gorm:"type:varchar(16);not null;default:'firing';index" json:"status"`
+	Value           float64 `gorm:"not null;default:0" json:"value"`
+	Threshold       float64 `gorm:"not null;default:0" json:"threshold"`
+	Message         string  `gorm:"type:text" json:"message"`
+	StartedAt       int64   `gorm:"bigint;index" json:"started_at"`
+	LastEvaluatedAt int64   `gorm:"bigint" json:"last_evaluated_at"`
+	LastNotifiedAt  int64   `gorm:"bigint" json:"last_notified_at"`
+	ResolvedAt      int64   `gorm:"bigint;index" json:"resolved_at"`
+	AckedAt         int64   `gorm:"bigint" json:"acked_at"`
+	AckedBy         int     `gorm:"not null;default:0" json:"acked_by"`
+	CreatedAt       int64   `gorm:"bigint;index" json:"created_at"`
+	UpdatedAt       int64   `gorm:"bigint" json:"updated_at"`
+}
+
+type CustomAlertChannel struct {
+	ID             int    `gorm:"primaryKey" json:"id"`
+	Name           string `gorm:"type:varchar(128);not null;default:''" json:"name"`
+	Type           string `gorm:"type:varchar(16);not null;index" json:"type"`
+	Enabled        bool   `gorm:"not null;index" json:"enabled"`
+	Email          string `gorm:"type:varchar(255);not null;default:''" json:"email"`
+	WebhookURL     string `gorm:"type:varchar(512);not null;default:''" json:"webhook_url"`
+	WebhookSecret  string `gorm:"type:text;not null;default:''" json:"-"`
+	BarkURL        string `gorm:"type:varchar(512);not null;default:''" json:"bark_url"`
+	GotifyURL      string `gorm:"type:varchar(512);not null;default:''" json:"gotify_url"`
+	GotifyToken    string `gorm:"type:text;not null;default:''" json:"-"`
+	GotifyPriority int    `gorm:"not null;default:5" json:"gotify_priority"`
+	CreatedAt      int64  `gorm:"bigint;index" json:"created_at"`
+	UpdatedAt      int64  `gorm:"bigint" json:"updated_at"`
+}
+
 type CustomQueuePriorityRule struct {
 	ID         int    `gorm:"primaryKey" json:"id"`
 	Name       string `gorm:"type:varchar(128);not null;default:''" json:"name"`
@@ -159,5 +211,8 @@ func Migrate(db *gorm.DB) error {
 		&CustomQueuePriorityRule{},
 		&CustomTaskQueueState{},
 		&CustomQueueLease{},
+		&CustomAlertRule{},
+		&CustomAlertEvent{},
+		&CustomAlertChannel{},
 	)
 }

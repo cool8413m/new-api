@@ -1,5 +1,6 @@
 import {
   Activity,
+  BellRing,
   Box,
   ClipboardList,
   CreditCard,
@@ -84,6 +85,7 @@ export const consoleNav: ConsoleNavGroup[] = [
       { key: 'console.nav.fileStorage', href: '/console/file-storage', icon: HardDrive, adminOnly: true },
       { key: 'console.nav.monitor', href: '/console/monitor', icon: Gauge, adminOnly: true },
       { key: 'console.nav.queue', href: '/console/queue', icon: ListOrdered, adminOnly: true },
+      { key: 'console.nav.alerts', href: '/console/alerts', icon: BellRing, adminOnly: true },
       { key: 'console.nav.seo', href: '/console/settings/seo', icon: SearchCheck, superAdminOnly: true },
       { key: 'console.nav.settings', href: '/console/settings', icon: Settings, superAdminOnly: true },
     ],

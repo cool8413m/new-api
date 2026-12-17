@@ -32,6 +32,10 @@ const (
 	QueueLeaseSeconds         = "queue.lease_seconds"
 	QueueDefaultPriority      = "queue.default_priority"
 	QueueAgingIntervalSeconds = "queue.aging_interval_seconds"
+	AlertEnabled              = "alert.enabled"
+	AlertEvalIntervalSeconds  = "alert.eval_interval_seconds"
+	AlertRepeatIntervalSec    = "alert.repeat_interval_seconds"
+	MetricsToken              = "metrics.token"
 )
 
 var defaults = map[string]string{
@@ -53,6 +57,10 @@ var defaults = map[string]string{
 	QueueLeaseSeconds:         "300",
 	QueueDefaultPriority:      "100",
 	QueueAgingIntervalSeconds: "300",
+	AlertEnabled:              "true",
+	AlertEvalIntervalSeconds:  "30",
+	AlertRepeatIntervalSec:    "3600",
+	MetricsToken:              "",
 }
 
 var descriptions = map[string]string{
@@ -74,6 +82,10 @@ var descriptions = map[string]string{
 	QueueLeaseSeconds:         "Shard lease duration for multi-node failover",
 	QueueDefaultPriority:      "Default polling priority when no rule matches",
 	QueueAgingIntervalSeconds: "Seconds of waiting that add one priority point; 0 disables aging",
+	AlertEnabled:              "Enable background alert rule evaluation",
+	AlertEvalIntervalSeconds:  "Seconds between alert evaluation passes",
+	AlertRepeatIntervalSec:    "Seconds before an unresolved firing alert is notified again",
+	MetricsToken:              "Optional bearer token required by GET /custom/metrics",
 }
 
 var (
@@ -238,7 +250,7 @@ func Update(values map[string]string) error {
 
 func validateValue(key, value string) error {
 	switch key {
-	case ErrorNormalizationEnabled, RoutingExcludeTried, RoutingHealthEnabled, ResponseProjectionStrict, RoutingPriorityEnabled, FileStorageEnabled, InputTransferEnabled, OutputTransferEnabled, QueueRunnerEnabled:
+	case ErrorNormalizationEnabled, RoutingExcludeTried, RoutingHealthEnabled, ResponseProjectionStrict, RoutingPriorityEnabled, FileStorageEnabled, InputTransferEnabled, OutputTransferEnabled, QueueRunnerEnabled, AlertEnabled:
 		if _, err := strconv.ParseBool(value); err != nil {
 			return errors.New(key + " must be true or false")
 		}
@@ -286,6 +298,23 @@ func validateValue(key, value string) error {
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 0 || n > 86400 {
 			return errors.New(key + " must be between 0 and 86400")
+		}
+	case AlertEvalIntervalSeconds:
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 5 || n > 86400 {
+			return errors.New(key + " must be between 5 and 86400")
+		}
+	case AlertRepeatIntervalSec:
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 0 || n > 604800 {
+			return errors.New(key + " must be between 0 and 604800")
+		}
+	case MetricsToken:
+		if len(value) > 256 {
+			return errors.New(key + " is too long")
+		}
+		if strings.ContainsAny(value, "\r\n") {
+			return errors.New(key + " must not contain line breaks")
 		}
 	}
 	return nil

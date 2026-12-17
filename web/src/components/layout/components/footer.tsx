@@ -158,8 +158,10 @@ export function Footer(props: FooterProps) {
     demoSiteEnabled,
   } = useSystemConfig()
 
-  const displayLogo = systemLogo || props.logo || '/logo.png'
+  const displayLogo = systemLogo || props.logo || '/logo-speed.png'
   const displayName = systemName || props.name || 'New API'
+  const isDefaultLogo =
+    displayLogo === '/logo-speed.png' || displayLogo === '/logo.png'
   const isDemoSiteMode = Boolean(demoSiteEnabled)
   const currentYear = new Date().getFullYear()
 
@@ -258,11 +260,19 @@ export function Footer(props: FooterProps) {
               <img
                 src={displayLogo}
                 alt={displayName}
-                className='size-7 rounded-lg object-contain'
+                className={
+                  isDefaultLogo
+                    ? 'h-7 w-auto max-w-[170px] object-contain invert dark:invert-0'
+                    : 'size-7 rounded-lg object-contain'
+                }
               />
-              <span className='text-sm font-semibold tracking-tight'>
-                {displayName}
-              </span>
+              {isDefaultLogo ? (
+                <span className='sr-only'>{displayName}</span>
+              ) : (
+                <span className='text-sm font-semibold tracking-tight'>
+                  {displayName}
+                </span>
+              )}
             </Link>
             <p className='text-muted-foreground/60 mt-3 max-w-[200px] text-xs leading-relaxed'>
               {t('Powerful API Management Platform')}

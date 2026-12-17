@@ -98,17 +98,32 @@ export function PublicHeader(props: PublicHeaderProps) {
   const isAuthenticated = !!user
   const displaySiteName = customSiteName || systemName
   const links = dynamicLinks.length > 0 ? dynamicLinks : navLinks
+  const isDefaultLogo =
+    !customLogo &&
+    (systemLogo === '/logo-speed.png' || systemLogo === '/logo.png')
 
   let logoContent: ReactNode = (
     <HeaderLogo
       src={systemLogo}
       loading={loading}
       logoLoaded={logoLoaded}
-      className='size-full rounded-lg object-contain'
+      className={cn(
+        isDefaultLogo
+          ? 'h-full w-auto max-w-[170px] object-contain invert dark:invert-0'
+          : 'size-full rounded-lg object-contain'
+      )}
     />
   )
   if (customLogo) logoContent = customLogo
-  if (loading) logoContent = <Skeleton className='size-full rounded-lg' />
+  if (loading) {
+    logoContent = (
+      <Skeleton
+        className={
+          isDefaultLogo ? 'h-6 w-28 rounded-md' : 'size-full rounded-lg'
+        }
+      />
+    )
+  }
 
   let authContent = (
     <Button
@@ -220,19 +235,28 @@ export function PublicHeader(props: PublicHeaderProps) {
                 to={homeUrl}
                 className='group flex min-w-0 items-center gap-2.5'
               >
-                <div className='flex size-7 shrink-0 items-center justify-center transition-all duration-300 group-hover:scale-105'>
+                <div
+                  className={cn(
+                    'flex shrink-0 items-center justify-center transition-all duration-300 group-hover:scale-105',
+                    isDefaultLogo ? 'h-7 max-w-[180px]' : 'size-7'
+                  )}
+                >
                   {logoContent}
                 </div>
-                <span
-                  className='max-w-48 truncate text-sm font-semibold tracking-tight'
-                  title={displaySiteName}
-                >
-                  {loading ? (
-                    <Skeleton className='h-4 w-16' />
-                  ) : (
-                    displaySiteName
-                  )}
-                </span>
+                {isDefaultLogo ? (
+                  <span className='sr-only'>{displaySiteName}</span>
+                ) : (
+                  <span
+                    className='max-w-48 truncate text-sm font-semibold tracking-tight'
+                    title={displaySiteName}
+                  >
+                    {loading ? (
+                      <Skeleton className='h-4 w-16' />
+                    ) : (
+                      displaySiteName
+                    )}
+                  </span>
+                )}
               </Link>
               <SystemUpdateAction presentation='version' />
             </div>

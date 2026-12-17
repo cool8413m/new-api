@@ -81,6 +81,7 @@ export function SetupWizard() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { systemName, logo, loading: systemConfigLoading } = useSystemConfig()
+  const isDefaultLogo = logo === '/logo-speed.png' || logo === '/logo.png'
 
   const [currentStep, setCurrentStep] = useState(0)
   const [setupStatus, setSetupStatus] = useState<SetupStatus | undefined>()
@@ -289,14 +290,30 @@ export function SetupWizard() {
       </div>
       <div className='container mx-auto flex max-w-5xl flex-col gap-8 px-4 sm:px-6'>
         <div className='flex flex-col items-center gap-3'>
-          <div className='relative h-12 w-12'>
+          <div
+            className={
+              isDefaultLogo
+                ? 'relative flex h-12 max-w-[240px] items-center justify-center'
+                : 'relative h-12 w-12'
+            }
+          >
             {systemConfigLoading ? (
-              <Skeleton className='absolute inset-0 rounded-full' />
+              <Skeleton
+                className={
+                  isDefaultLogo
+                    ? 'h-8 w-40 rounded-md'
+                    : 'absolute inset-0 rounded-full'
+                }
+              />
             ) : (
               <img
                 src={logo}
                 alt={t('System logo')}
-                className='h-12 w-12 rounded-full object-cover shadow-sm'
+                className={
+                  isDefaultLogo
+                    ? 'h-12 w-auto max-w-[240px] object-contain invert dark:invert-0'
+                    : 'h-12 w-12 rounded-full object-cover shadow-sm'
+                }
               />
             )}
           </div>

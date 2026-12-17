@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { cn } from '@/lib/utils'
 
 type AuthLayoutProps = {
   children: React.ReactNode
@@ -29,26 +30,44 @@ type AuthLayoutProps = {
 export function AuthLayout({ children }: AuthLayoutProps) {
   const { t } = useTranslation()
   const { systemName, logo, loading } = useSystemConfig()
+  const isDefaultLogo = logo === '/logo-speed.png' || logo === '/logo.png'
 
   return (
     <div className='relative grid h-svh max-w-none'>
       <Link
         to='/'
+        aria-label={`${systemName} home`}
         className='absolute top-4 left-4 z-10 flex items-center gap-2 transition-opacity hover:opacity-80 sm:top-8 sm:left-8'
       >
-        <div className='relative h-8 w-8'>
+        <div
+          className={cn(
+            'relative flex items-center',
+            isDefaultLogo ? 'h-8 max-w-[190px]' : 'h-8 w-8'
+          )}
+        >
           {loading ? (
-            <Skeleton className='absolute inset-0 rounded-full' />
+            <Skeleton
+              className={cn(
+                'rounded-full',
+                isDefaultLogo ? 'h-6 w-32 rounded-md' : 'absolute inset-0'
+              )}
+            />
           ) : (
             <img
               src={logo}
               alt={t('Logo')}
-              className='h-8 w-8 rounded-full object-cover'
+              className={cn(
+                isDefaultLogo
+                  ? 'h-8 w-auto max-w-[190px] object-contain invert dark:invert-0'
+                  : 'h-8 w-8 rounded-full object-cover'
+              )}
             />
           )}
         </div>
         {loading ? (
           <Skeleton className='h-6 w-24' />
+        ) : isDefaultLogo ? (
+          <span className='sr-only'>{systemName}</span>
         ) : (
           <h1 className='text-xl font-medium'>{systemName}</h1>
         )}

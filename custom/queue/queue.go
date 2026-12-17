@@ -20,6 +20,7 @@ import (
 	"github.com/QuantumNous/new-api/service"
 	"github.com/bytedance/gopkg/util/gopool"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var (
@@ -92,7 +93,11 @@ func acquireLease(shardID int, owner string, ttlSeconds int) (bool, error) {
 		LockedUntil: until,
 		UpdatedAt:   now,
 	}
-	if err := model.DB.Create(&lease).Error; err == nil {
+	result := model.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&lease)
+	if result.Error != nil {
+		return false, result.Error
+	}
+	if result.RowsAffected > 0 {
 		return true, nil
 	}
 	var existing customstore.CustomQueueLease
@@ -105,17 +110,17 @@ func acquireLease(shardID int, owner string, ttlSeconds int) (bool, error) {
 	if existing.LockedUntil >= now && existing.Owner != owner {
 		return false, nil
 	}
-	result := model.DB.Model(&customstore.CustomQueueLease{}).
+	update := model.DB.Model(&customstore.CustomQueueLease{}).
 		Where("shard_id = ? AND (owner = ? OR locked_until < ?)", shardID, owner, now).
 		Updates(map[string]any{
 			"owner":        owner,
 			"locked_until": until,
 			"updated_at":   now,
 		})
-	if result.Error != nil {
-		return false, result.Error
+	if update.Error != nil {
+		return false, update.Error
 	}
-	return result.RowsAffected > 0, nil
+	return update.RowsAffected > 0, nil
 }
 
 func refreshLease(shardID int, owner string, ttlSeconds int) {

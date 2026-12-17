@@ -182,9 +182,13 @@ export function MonitorPage(props: { locale: Locale }) {
   const locale = toBcp47(props.locale)
   const remote = useRemote<Overview>('/api/custom/monitor/overview', emptyOverview)
   const data = remote.data
-  const system = data.system
-  const latestPerf = data.perf[data.perf.length - 1]
-  const maxFailure = Math.max(1, ...data.failures.top.map((item) => item.count))
+  const system = data.system ?? emptyOverview.system
+  const perf = Array.isArray(data.perf) ? data.perf : []
+  const failures = data.failures ?? emptyOverview.failures
+  const failuresTop = Array.isArray(failures.top) ? failures.top : []
+  const health = Array.isArray(data.health) ? data.health : []
+  const latestPerf = perf[perf.length - 1]
+  const maxFailure = Math.max(1, ...failuresTop.map((item) => item.count))
 
   return (
     <div>
@@ -261,11 +265,11 @@ export function MonitorPage(props: { locale: Locale }) {
             {latestPerf ? <Badge variant='outline'>{formatNumber(latestPerf.requests, locale)} / h</Badge> : null}
           </CardHeader>
           <CardContent>
-            <RequestBars points={data.perf} emptyLabel={t('console.monitor.charts.empty')} />
-            {data.perf.length > 0 ? (
+            <RequestBars points={perf} emptyLabel={t('console.monitor.charts.empty')} />
+            {perf.length > 0 ? (
               <div className='mt-2 flex justify-between text-[10px] text-subtle'>
-                <span>{formatDate(data.perf[0].bucket_ts * 1000, locale)}</span>
-                <span>{formatDate(data.perf[data.perf.length - 1].bucket_ts * 1000, locale)}</span>
+                <span>{formatDate(perf[0].bucket_ts * 1000, locale)}</span>
+                <span>{formatDate(perf[perf.length - 1].bucket_ts * 1000, locale)}</span>
               </div>
             ) : null}
           </CardContent>
@@ -284,7 +288,7 @@ export function MonitorPage(props: { locale: Locale }) {
             ) : null}
           </CardHeader>
           <CardContent>
-            <SuccessLine points={data.perf} emptyLabel={t('console.monitor.charts.empty')} />
+            <SuccessLine points={perf} emptyLabel={t('console.monitor.charts.empty')} />
           </CardContent>
         </Card>
 
@@ -294,15 +298,15 @@ export function MonitorPage(props: { locale: Locale }) {
               <CardTitle>{t('console.monitor.charts.failures')}</CardTitle>
               <p className='mt-1 text-[11px] text-muted'>{t('console.monitor.charts.failuresHint')}</p>
             </div>
-            <Badge variant='outline'>{formatNumber(data.failures.total, locale)}</Badge>
+            <Badge variant='outline'>{formatNumber(failures.total, locale)}</Badge>
           </CardHeader>
           <CardContent className='space-y-2.5'>
-            {data.failures.top.length === 0 ? (
+            {failuresTop.length === 0 ? (
               <div className='grid h-32 place-items-center text-[11px] text-subtle'>
                 {t('console.monitor.charts.noFailures')}
               </div>
             ) : (
-              data.failures.top.map((item) => (
+              failuresTop.map((item) => (
                 <div key={item.code}>
                   <div className='mb-1 flex items-center justify-between gap-2 text-[10.5px]'>
                     <span className='truncate font-mono text-muted'>{item.code}</span>
@@ -338,14 +342,14 @@ export function MonitorPage(props: { locale: Locale }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.health.length === 0 ? (
+                {health.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className='py-8 text-center text-[11px] text-subtle'>
                       {t('console.monitor.health.empty')}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  data.health.map((item) => (
+                  health.map((item) => (
                     <TableRow key={item.channel_id}>
                       <TableCell className='pl-5 font-mono text-[11px]'>#{item.channel_id}</TableCell>
                       <TableCell className='font-mono text-[11px]'>{item.consecutive_failures}</TableCell>

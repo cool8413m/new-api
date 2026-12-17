@@ -33,7 +33,7 @@ type discountRuleInput struct {
 }
 
 func ListDiscountRules(c *gin.Context) {
-	var rules []customstore.CustomDiscountRule
+	rules := make([]customstore.CustomDiscountRule, 0)
 	query := model.DB.Order("priority DESC, id ASC")
 	if targetType := strings.TrimSpace(c.Query("target_type")); targetType != "" {
 		query = query.Where("target_type = ?", targetType)
@@ -243,7 +243,7 @@ func ListDiscountAudit(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	var items []customstore.CustomDiscountAudit
+	items := make([]customstore.CustomDiscountAudit, 0)
 	if err := query.Order("id DESC").Limit(limit).Offset(offset).Find(&items).Error; err != nil {
 		common.ApiError(c, err)
 		return

@@ -67,7 +67,7 @@ func GetErrorCatalog(c *gin.Context) {
 }
 
 func ListErrorRules(c *gin.Context) {
-	var rules []customstore.CustomErrorRule
+	rules := make([]customstore.CustomErrorRule, 0)
 	query := model.DB.Order("priority ASC, id ASC")
 	if scope := strings.TrimSpace(c.Query("scope")); scope != "" {
 		query = query.Where("scope = ?", scope)
@@ -279,7 +279,7 @@ func ListTaskFailures(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	var items []customstore.CustomTaskFailure
+	items := make([]customstore.CustomTaskFailure, 0)
 	if err := query.Order("id DESC").Limit(limit).Offset(offset).Find(&items).Error; err != nil {
 		common.ApiError(c, err)
 		return
@@ -297,7 +297,7 @@ func GetFailureStats(c *gin.Context) {
 		NormalizedCode string `json:"normalized_code"`
 		Count          int64  `json:"count"`
 	}
-	var rows []row
+	rows := make([]row, 0)
 	if err := model.DB.Model(&customstore.CustomTaskFailure{}).
 		Select("normalized_code, count(*) AS count").
 		Group("normalized_code").

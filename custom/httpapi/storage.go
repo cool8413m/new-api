@@ -236,7 +236,7 @@ type routeInput struct {
 }
 
 func ListStorageRoutes(c *gin.Context) {
-	var routes []customstore.CustomStorageRoute
+	routes := make([]customstore.CustomStorageRoute, 0)
 	if err := model.DB.Order("priority ASC, id ASC").Find(&routes).Error; err != nil {
 		common.ApiError(c, err)
 		return
@@ -477,7 +477,7 @@ func ListTransferJobs(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	var jobs []customstore.CustomFileTransferJob
+	jobs := make([]customstore.CustomFileTransferJob, 0)
 	if err := query.Order("id DESC").Limit(limit).Offset(offset).Find(&jobs).Error; err != nil {
 		common.ApiError(c, err)
 		return
@@ -515,7 +515,7 @@ func GetStorageStats(c *gin.Context) {
 	_ = model.DB.Model(&customstore.CustomStorageRoute{}).Where("enabled = ?", true).Count(&routes).Error
 	var failedJobs int64
 	_ = model.DB.Model(&customstore.CustomFileTransferJob{}).Where("status = ?", "failed").Count(&failedJobs).Error
-	var byDirection []countRow
+	byDirection := make([]countRow, 0)
 	_ = model.DB.Model(&customstore.CustomFileAsset{}).
 		Select("direction AS key, COUNT(*) AS count").Group("direction").Scan(&byDirection).Error
 	common.ApiSuccess(c, gin.H{

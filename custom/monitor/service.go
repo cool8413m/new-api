@@ -217,7 +217,7 @@ func failureInfo(total int64) FailureInfo {
 		Group("normalized_code").
 		Order("count DESC").
 		Limit(10).
-		Scan(&rows).Error; err == nil {
+		Scan(&rows).Error; err == nil && len(rows) > 0 {
 		info.Top = rows
 		for _, row := range rows {
 			if row.Code == "task.failed.unknown" {

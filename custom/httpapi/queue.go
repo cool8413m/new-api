@@ -52,10 +52,10 @@ func GetQueueOverview(c *gin.Context) {
 			}
 		}
 		overview["oldest_task_age_sec"] = age
-		var leases []customstore.CustomQueueLease
+		leases := make([]customstore.CustomQueueLease, 0)
 		_ = model.DB.Order("shard_id ASC").Find(&leases).Error
 		overview["leases"] = leases
-		var rules []customstore.CustomQueuePriorityRule
+		rules := make([]customstore.CustomQueuePriorityRule, 0)
 		_ = model.DB.Order("priority DESC, id ASC").Find(&rules).Error
 		overview["rules"] = rules
 	}
@@ -63,7 +63,7 @@ func GetQueueOverview(c *gin.Context) {
 }
 
 func ListQueuePriorityRules(c *gin.Context) {
-	var rules []customstore.CustomQueuePriorityRule
+	rules := make([]customstore.CustomQueuePriorityRule, 0)
 	if err := model.DB.Order("priority DESC, id ASC").Find(&rules).Error; err != nil {
 		common.ApiError(c, err)
 		return

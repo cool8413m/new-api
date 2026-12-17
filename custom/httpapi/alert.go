@@ -38,7 +38,7 @@ type alertRuleInput struct {
 }
 
 func ListAlertRules(c *gin.Context) {
-	var rules []customstore.CustomAlertRule
+	rules := make([]customstore.CustomAlertRule, 0)
 	if err := model.DB.Order("id ASC").Find(&rules).Error; err != nil {
 		common.ApiError(c, err)
 		return
@@ -217,7 +217,7 @@ func ListAlertEvents(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	var events []customstore.CustomAlertEvent
+	events := make([]customstore.CustomAlertEvent, 0)
 	if err := query.Order("id DESC").Limit(limit).Offset(offset).Find(&events).Error; err != nil {
 		common.ApiError(c, err)
 		return

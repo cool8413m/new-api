@@ -1,0 +1,384 @@
+'use client'
+
+import { Activity, CirclePlus, Loader2, MoreHorizontal, Play, Radio, RefreshCw, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { toast } from 'sonner'
+
+import { ConsolePageHeader, StatCard } from '@/components/console/page-header'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Badge, StatusDot } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Input, Label } from '@/components/ui/input'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { api } from '@/lib/api'
+import { useI18n } from '@/i18n/provider'
+import { useRemote } from '@/lib/use-remote'
+import { useAuthStore } from '@/stores/auth'
+
+type Channel = {
+  id: number
+  name: string
+  type: number
+  base_url: string
+  models: string
+  group: string
+  priority: number
+  weight: number
+  status: number
+  balance?: number
+  used_quota?: number
+}
+
+type PageResponse = {
+  items: Channel[]
+  total: number
+  page: number
+  page_size: number
+}
+
+const sampleChannels: Channel[] = [
+  { id: 1, name: 'OpenAI · primary', type: 1, base_url: 'https://api.openai.com', models: 'gpt-5.2, gpt-5.2-mini, o4', group: 'default', priority: 10, weight: 70, status: 1, balance: 4820.18 },
+  { id: 2, name: 'Anthropic · primary', type: 14, base_url: 'https://api.anthropic.com', models: 'claude-opus-4.6, claude-sonnet-4.6', group: 'premium', priority: 10, weight: 60, status: 1, balance: 2210.4 },
+  { id: 4, name: 'DeepSeek', type: 43, base_url: 'https://api.deepseek.com', models: 'deepseek-v4, deepseek-v4-lite', group: 'economy', priority: 6, weight: 80, status: 1, balance: 640.12 },
+  { id: 5, name: 'xAI', type: 48, base_url: 'https://api.x.ai', models: 'grok-4.2, grok-4.2-mini', group: 'default', priority: 5, weight: 30, status: 2, balance: 120.0 },
+]
+
+const emptyPage: PageResponse = { items: [], total: 0, page: 1, page_size: 100 }
+
+const emptyForm = {
+  name: '',
+  type: '1',
+  baseUrl: '',
+  key: '',
+  models: '',
+  group: 'default',
+  priority: '10',
+  weight: '50',
+}
+
+export function ChannelsPage() {
+  const { t } = useI18n()
+  const token = useAuthStore((state) => state.accessToken)
+  const demo = !token || token === 'demo'
+  const remote = useRemote<PageResponse>('/api/channel/?p=1&page_size=100', emptyPage)
+  const channels = useMemo(
+    () => (demo ? sampleChannels : remote.data.items ?? []),
+    [demo, remote.data.items]
+  )
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<Channel | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [testing, setTesting] = useState<number | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Channel | null>(null)
+  const [form, setForm] = useState(emptyForm)
+
+  function openCreate() {
+    setEditing(null)
+    setForm(emptyForm)
+    setOpen(true)
+  }
+
+  function openEdit(channel: Channel) {
+    setEditing(channel)
+    setForm({
+      name: channel.name,
+      type: String(channel.type),
+      baseUrl: channel.base_url ?? '',
+      key: '',
+      models: channel.models ?? '',
+      group: channel.group ?? 'default',
+      priority: String(channel.priority ?? 10),
+      weight: String(channel.weight ?? 50),
+    })
+    setOpen(true)
+  }
+
+  async function saveChannel(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      const payload: Record<string, unknown> = {
+        name: form.name,
+        type: Number(form.type),
+        base_url: form.baseUrl,
+        models: form.models,
+        group: form.group,
+        priority: Number(form.priority) || 10,
+        weight: Number(form.weight) || 50,
+      }
+      if (form.key.trim()) payload.key = form.key.trim()
+      if (editing) {
+        await api.put('/api/channel/', { ...payload, id: editing.id })
+      } else {
+        await api.post('/api/channel/', { ...payload, status: 1 })
+      }
+      toast.success(t('common.success'))
+      setOpen(false)
+      remote.refresh()
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : t('common.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function testChannel(channel: Channel) {
+    setTesting(channel.id)
+    try {
+      await api.get(`/api/channel/test/${channel.id}`)
+      toast.success(t('console.channels.testSuccess'))
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : t('console.channels.testFailed'))
+    } finally {
+      setTesting(null)
+    }
+  }
+
+  async function toggleStatus(channel: Channel) {
+    try {
+      await api.post(`/api/channel/${channel.id}/status`, {
+        status: channel.status === 1 ? 2 : 1,
+      })
+      remote.refresh()
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : t('common.error'))
+    }
+  }
+
+  async function refreshBalance(channel: Channel) {
+    try {
+      await api.get(`/api/channel/update_balance/${channel.id}`)
+      toast.success(t('common.success'))
+      remote.refresh()
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : t('common.error'))
+    }
+  }
+
+  async function remove(channel: Channel) {
+    try {
+      await api.delete(`/api/channel/${channel.id}`)
+      toast.success(t('common.success'))
+      remote.refresh()
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : t('common.error'))
+    }
+  }
+
+  return (
+    <div>
+      <ConsolePageHeader
+        eyebrow={t('console.nav.admin')}
+        title={t('console.channels.title')}
+        description={t('console.channels.subtitle')}
+        actions={
+          <>
+            <Button variant='outline' size='sm' onClick={() => remote.refresh()} disabled={remote.loading}>
+              <RefreshCw className={remote.loading ? 'size-3.5 animate-spin' : 'size-3.5'} />
+              {t('common.refresh')}
+            </Button>
+            <Button size='sm' onClick={openCreate}>
+              <CirclePlus className='size-3.5' />
+              {t('console.channels.add')}
+            </Button>
+          </>
+        }
+      />
+
+      <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4'>
+        <StatCard label={t('console.channels.title')} value={String(channels.length)} icon={<Radio className='size-4' />} />
+        <StatCard
+          label={t('common.active')}
+          value={String(channels.filter((item) => item.status === 1).length)}
+          icon={<Activity className='size-4' />}
+        />
+        <StatCard
+          label={t('console.channels.priority')}
+          value={String(channels.reduce((max, item) => Math.max(max, item.priority ?? 0), 0))}
+          icon={<RefreshCw className='size-4' />}
+        />
+        <StatCard
+          label={t('console.channels.weight')}
+          value={String(channels.reduce((max, item) => Math.max(max, item.weight ?? 0), 0))}
+          icon={<CirclePlus className='size-4' />}
+        />
+      </div>
+
+      <div className='mt-4 overflow-hidden rounded-md border border-line bg-surface'>
+        <Table>
+          <TableHeader>
+            <TableRow className='hover:bg-transparent'>
+              <TableHead className='pl-4'>{t('common.name')}</TableHead>
+              <TableHead>{t('console.channels.type')}</TableHead>
+              <TableHead className='hidden lg:table-cell'>{t('console.channels.models')}</TableHead>
+              <TableHead className='hidden text-right md:table-cell'>{t('console.channels.priority')}</TableHead>
+              <TableHead className='hidden text-right md:table-cell'>{t('console.channels.weight')}</TableHead>
+              <TableHead className='text-right'>{t('common.status')}</TableHead>
+              <TableHead className='w-10' />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {channels.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className='py-12 text-center text-[11px] text-subtle'>
+                  {remote.loading ? t('common.loading') : t('console.channels.empty')}
+                </TableCell>
+              </TableRow>
+            ) : (
+              channels.map((channel) => (
+                <TableRow key={channel.id}>
+                  <TableCell className='pl-4'>
+                    <div className='flex items-center gap-2.5'>
+                      <span className='grid size-7 place-items-center rounded-[6px] bg-canvas font-mono text-[9px] text-muted'>
+                        {channel.name.slice(0, 2).toUpperCase()}
+                      </span>
+                      <div>
+                        <p className='text-[12.5px] font-medium'>{channel.name}</p>
+                        <p className='font-mono text-[9px] text-subtle'>{channel.base_url}</p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant='outline'>type {channel.type}</Badge>
+                  </TableCell>
+                  <TableCell className='hidden max-w-[260px] truncate text-[10px] text-muted lg:table-cell'>
+                    {channel.models}
+                  </TableCell>
+                  <TableCell className='hidden text-right font-mono text-[10px] tnum md:table-cell'>{channel.priority}</TableCell>
+                  <TableCell className='hidden text-right font-mono text-[10px] tnum md:table-cell'>{channel.weight}</TableCell>
+                  <TableCell className='text-right'>
+                    <span className='inline-flex items-center gap-1.5 text-[10px] text-muted'>
+                      <StatusDot tone={channel.status === 1 ? 'success' : 'muted'} />
+                      {channel.status === 1 ? t('common.enabled') : t('common.disabled')}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button type='button' aria-label='Channel actions' className='inline-flex size-7 items-center justify-center rounded-[4px] text-subtle hover:bg-ink/5 hover:text-ink'>
+                          <MoreHorizontal className='size-4' />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align='end'>
+                        <DropdownMenuItem onSelect={() => testChannel(channel)}>
+                          {testing === channel.id ? <Loader2 className='animate-spin' /> : <Play />}
+                          {t('console.channels.test')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openEdit(channel)}>{t('common.edit')}</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => refreshBalance(channel)}>
+                          <RefreshCw />
+                          {t('console.channels.refreshBalance')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => toggleStatus(channel)}>
+                          {channel.status === 1 ? t('common.disabled') : t('common.enabled')}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className='text-danger' onSelect={() => setDeleteTarget(channel)}>
+                          <Trash2 />
+                          {t('common.delete')}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+        <div className='flex items-center justify-between border-t border-line bg-canvas/40 px-4 py-2 text-[10px] text-subtle'>
+          <span>{channels.length} channels</span>
+          <span>{remote.loading ? t('common.loading') : t('console.channels.live')}</span>
+        </div>
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editing ? t('console.channels.edit') : t('console.channels.add')}</DialogTitle>
+            <DialogDescription>{t('console.channels.formHint')}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={saveChannel} className='space-y-3'>
+            <div>
+              <Label htmlFor='channel-name'>{t('common.name')}</Label>
+              <Input id='channel-name' value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required />
+            </div>
+            <div className='grid gap-3 sm:grid-cols-3'>
+              <div>
+                <Label htmlFor='channel-type'>{t('console.channels.type')}</Label>
+                <Input id='channel-type' type='number' value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value })} />
+              </div>
+              <div>
+                <Label htmlFor='channel-priority'>{t('console.channels.priority')}</Label>
+                <Input id='channel-priority' type='number' value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })} />
+              </div>
+              <div>
+                <Label htmlFor='channel-weight'>{t('console.channels.weight')}</Label>
+                <Input id='channel-weight' type='number' value={form.weight} onChange={(event) => setForm({ ...form, weight: event.target.value })} />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor='channel-group'>{t('common.group')}</Label>
+              <Input id='channel-group' value={form.group} onChange={(event) => setForm({ ...form, group: event.target.value })} />
+            </div>
+            <div>
+              <Label htmlFor='channel-url'>{t('console.channels.baseUrl')}</Label>
+              <Input id='channel-url' value={form.baseUrl} onChange={(event) => setForm({ ...form, baseUrl: event.target.value })} placeholder='https://api.provider.com' required />
+            </div>
+            <div>
+              <Label htmlFor='channel-key'>{t('console.channels.key')}</Label>
+              <Input
+                id='channel-key'
+                type='password'
+                value={form.key}
+                onChange={(event) => setForm({ ...form, key: event.target.value })}
+                placeholder={editing ? t('console.channels.keepKey') : 'sk-…'}
+                required={!editing}
+              />
+            </div>
+            <div>
+              <Label htmlFor='channel-models'>{t('console.channels.models')}</Label>
+              <Input id='channel-models' value={form.models} onChange={(event) => setForm({ ...form, models: event.target.value })} placeholder='gpt-5.2, o4' />
+            </div>
+            <DialogFooter>
+              <Button type='button' variant='outline' size='sm' onClick={() => setOpen(false)}>
+                {t('common.cancel')}
+              </Button>
+              <Button type='submit' size='sm' disabled={busy}>
+                {busy ? <Loader2 className='size-3.5 animate-spin' /> : null}
+                {t('common.save')}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title={t('common.delete')}
+        description={t('console.channels.deleteConfirm')}
+        danger
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
+        onConfirm={() => {
+          if (deleteTarget) remove(deleteTarget)
+        }}
+      />
+    </div>
+  )
+}

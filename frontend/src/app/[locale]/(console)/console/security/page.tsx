@@ -1,0 +1,13 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+
+import { SecurityPage } from '@/features/console/security/security-page'
+import { isLocale } from '@/i18n/config'
+
+export const metadata: Metadata = { title: 'Security', robots: { index: false } }
+
+export default async function Page(props: { params: Promise<{ locale: string }> }) {
+  const { locale } = await props.params
+  if (!isLocale(locale)) notFound()
+  return <SecurityPage />
+}

@@ -8,7 +8,10 @@ import (
 	"time"
 
 	"github.com/Calcium-Ion/go-epay/epay"
+	"math"
+
 	"github.com/QuantumNous/new-api/common"
+	customdiscount "github.com/QuantumNous/new-api/custom/discount"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
@@ -52,6 +55,14 @@ func SubscriptionRequestEpay(c *gin.Context) {
 	}
 
 	userId := c.GetInt("id")
+	payAmount := plan.PriceAmount
+	if group, groupErr := model.GetUserGroup(userId, true); groupErr == nil {
+		payAmount = math.Round(payAmount*customdiscount.ResolveSubscriptionMultiplier(userId, group, plan.PriceAmount)*100) / 100
+	}
+	if payAmount < 0.01 {
+		common.ApiErrorT(c, "Plan amount is too low")
+		return
+	}
 	if plan.MaxPurchasePerUser > 0 {
 		count, err := model.CountUserSubscriptionsByPlan(userId, plan.Id)
 		if err != nil {
@@ -88,7 +99,7 @@ func SubscriptionRequestEpay(c *gin.Context) {
 	order := &model.SubscriptionOrder{
 		UserId:          userId,
 		PlanId:          plan.Id,
-		Money:           plan.PriceAmount,
+		Money:           payAmount,
 		TradeNo:         tradeNo,
 		PaymentMethod:   req.PaymentMethod,
 		PaymentProvider: model.PaymentProviderEpay,
@@ -103,7 +114,7 @@ func SubscriptionRequestEpay(c *gin.Context) {
 		Type:           req.PaymentMethod,
 		ServiceTradeNo: tradeNo,
 		Name:           fmt.Sprintf("SUB:%s", plan.Title),
-		Money:          strconv.FormatFloat(plan.PriceAmount, 'f', 2, 64),
+		Money:          strconv.FormatFloat(payAmount, 'f', 2, 64),
 		Device:         epay.PC,
 		NotifyUrl:      notifyUrl,
 		ReturnUrl:      returnUrl,

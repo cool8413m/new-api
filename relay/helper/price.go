@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	customdiscount "github.com/QuantumNous/new-api/custom/discount"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
@@ -57,6 +58,9 @@ func HandleGroupRatio(ctx *gin.Context, relayInfo *relaycommon.RelayInfo) hostty
 	} else {
 		// normal group ratio
 		groupRatioInfo.GroupRatio = ratio_setting.GetGroupRatio(relayInfo.UsingGroup)
+	}
+	if discountMultiplier := customdiscount.ResolveConsumeMultiplier(relayInfo.UserId, relayInfo.UserGroup, relayInfo.OriginModelName); discountMultiplier > 0 && discountMultiplier != 1 {
+		groupRatioInfo.GroupRatio *= discountMultiplier
 	}
 
 	return groupRatioInfo

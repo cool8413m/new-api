@@ -36,6 +36,7 @@ const (
 	AlertEvalIntervalSeconds  = "alert.eval_interval_seconds"
 	AlertRepeatIntervalSec    = "alert.repeat_interval_seconds"
 	MetricsToken              = "metrics.token"
+	DiscountEnabled           = "discount.enabled"
 )
 
 var defaults = map[string]string{
@@ -61,6 +62,7 @@ var defaults = map[string]string{
 	AlertEvalIntervalSeconds:  "30",
 	AlertRepeatIntervalSec:    "3600",
 	MetricsToken:              "",
+	DiscountEnabled:           "true",
 }
 
 var descriptions = map[string]string{
@@ -86,6 +88,7 @@ var descriptions = map[string]string{
 	AlertEvalIntervalSeconds:  "Seconds between alert evaluation passes",
 	AlertRepeatIntervalSec:    "Seconds before an unresolved firing alert is notified again",
 	MetricsToken:              "Optional bearer token required by GET /custom/metrics",
+	DiscountEnabled:           "Enable customer-level discount rules",
 }
 
 var (
@@ -238,19 +241,23 @@ func Update(values map[string]string) error {
 	if model.DB == nil {
 		return errors.New("database unavailable")
 	}
-	return model.DB.Transaction(func(tx *gorm.DB) error {
+	if err := model.DB.Transaction(func(tx *gorm.DB) error {
 		for _, row := range rows {
 			if err := tx.Save(&row).Error; err != nil {
 				return err
 			}
 		}
 		return nil
-	})
+	}); err != nil {
+		return err
+	}
+	Invalidate()
+	return nil
 }
 
 func validateValue(key, value string) error {
 	switch key {
-	case ErrorNormalizationEnabled, RoutingExcludeTried, RoutingHealthEnabled, ResponseProjectionStrict, RoutingPriorityEnabled, FileStorageEnabled, InputTransferEnabled, OutputTransferEnabled, QueueRunnerEnabled, AlertEnabled:
+	case ErrorNormalizationEnabled, RoutingExcludeTried, RoutingHealthEnabled, ResponseProjectionStrict, RoutingPriorityEnabled, FileStorageEnabled, InputTransferEnabled, OutputTransferEnabled, QueueRunnerEnabled, AlertEnabled, DiscountEnabled:
 		if _, err := strconv.ParseBool(value); err != nil {
 			return errors.New(key + " must be true or false")
 		}

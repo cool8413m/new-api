@@ -72,6 +72,12 @@ func InitRoutes(router *gin.Engine) {
 		group.DELETE("/alert/channels/:id", customhttp.DeleteAlertChannel)
 		group.POST("/alert/channels/:id/test", customhttp.TestAlertChannel)
 
+		group.GET("/discount/rules", customhttp.ListDiscountRules)
+		group.POST("/discount/rules", customhttp.SaveDiscountRule)
+		group.DELETE("/discount/rules/:id", customhttp.DeleteDiscountRule)
+		group.GET("/discount/audit", customhttp.ListDiscountAudit)
+		group.POST("/discount/quote", customhttp.QuoteDiscount)
+
 		group.GET("/storage/backends", customhttp.ListStorageBackends)
 		group.POST("/storage/backends", customhttp.SaveStorageBackend)
 		group.DELETE("/storage/backends/:id", customhttp.DeleteStorageBackend)

@@ -43,6 +43,34 @@ type CustomTaskFailure struct {
 	CreatedAt      int64  `gorm:"bigint;index" json:"created_at"`
 }
 
+type CustomDiscountRule struct {
+	ID            int     `gorm:"primaryKey" json:"id"`
+	Name          string  `gorm:"type:varchar(128);not null;default:''" json:"name"`
+	TargetType    string  `gorm:"type:varchar(16);not null;index;default:'user'" json:"target_type"`
+	TargetValue   string  `gorm:"type:varchar(128);not null;index;default:''" json:"target_value"`
+	Scene         string  `gorm:"type:varchar(16);not null;index;default:'consume'" json:"scene"`
+	ModelPattern  string  `gorm:"type:varchar(191);not null;default:'*'" json:"model_pattern"`
+	Multiplier    float64 `gorm:"not null;default:1" json:"multiplier"`
+	EffectiveFrom int64   `gorm:"bigint;not null;default:0" json:"effective_from"`
+	EffectiveTo   int64   `gorm:"bigint;not null;default:0" json:"effective_to"`
+	Priority      int     `gorm:"not null;default:100" json:"priority"`
+	Enabled       bool    `gorm:"not null;index" json:"enabled"`
+	Remark        string  `gorm:"type:varchar(500);not null;default:''" json:"remark"`
+	CreatedBy     int     `gorm:"not null;default:0" json:"created_by"`
+	CreatedAt     int64   `gorm:"bigint;index" json:"created_at"`
+	UpdatedAt     int64   `gorm:"bigint" json:"updated_at"`
+}
+
+type CustomDiscountAudit struct {
+	ID         int    `gorm:"primaryKey" json:"id"`
+	RuleID     int    `gorm:"index" json:"rule_id"`
+	OperatorID int    `gorm:"not null;default:0" json:"operator_id"`
+	Action     string `gorm:"type:varchar(16);not null;index" json:"action"`
+	BeforeJSON string `gorm:"type:text" json:"before_json"`
+	AfterJSON  string `gorm:"type:text" json:"after_json"`
+	CreatedAt  int64  `gorm:"bigint;index" json:"created_at"`
+}
+
 type CustomAlertRule struct {
 	ID              int     `gorm:"primaryKey" json:"id"`
 	Name            string  `gorm:"type:varchar(128);not null;default:''" json:"name"`
@@ -214,5 +242,7 @@ func Migrate(db *gorm.DB) error {
 		&CustomAlertRule{},
 		&CustomAlertEvent{},
 		&CustomAlertChannel{},
+		&CustomDiscountRule{},
+		&CustomDiscountAudit{},
 	)
 }

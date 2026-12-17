@@ -1,6 +1,7 @@
 import {
   Activity,
   BellRing,
+  BadgePercent,
   Box,
   ClipboardList,
   CreditCard,
@@ -86,6 +87,7 @@ export const consoleNav: ConsoleNavGroup[] = [
       { key: 'console.nav.monitor', href: '/console/monitor', icon: Gauge, adminOnly: true },
       { key: 'console.nav.queue', href: '/console/queue', icon: ListOrdered, adminOnly: true },
       { key: 'console.nav.alerts', href: '/console/alerts', icon: BellRing, adminOnly: true },
+      { key: 'console.nav.discounts', href: '/console/discounts', icon: BadgePercent, adminOnly: true },
       { key: 'console.nav.seo', href: '/console/settings/seo', icon: SearchCheck, superAdminOnly: true },
       { key: 'console.nav.settings', href: '/console/settings', icon: Settings, superAdminOnly: true },
     ],

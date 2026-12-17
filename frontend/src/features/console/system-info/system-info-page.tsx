@@ -27,6 +27,18 @@ type PublicStatus = {
   start_time?: number
 }
 
+function instanceExtra(instance: SystemInstance) {
+  const info = instance.info
+  if (!info || typeof info !== 'object') return {}
+  const extra = (info as { extra?: unknown }).extra
+  if (!extra || typeof extra !== 'object') return {}
+  const record = extra as Record<string, unknown>
+  return {
+    region: typeof record.region === 'string' ? record.region : '',
+    zone: typeof record.zone === 'string' ? record.zone : '',
+  }
+}
+
 export function SystemInfoPage() {
   const { t, locale } = useI18n()
   const instances = useRemote<SystemInstance[]>('/api/system-info/instances', [])
@@ -94,6 +106,8 @@ export function SystemInfoPage() {
               <TableRow className='hover:bg-transparent'>
                 <TableHead className='pl-5'>{t('console.systemInfo.node')}</TableHead>
                 <TableHead>{t('common.status')}</TableHead>
+                <TableHead>{t('console.systemInfo.region')}</TableHead>
+                <TableHead>{t('console.systemInfo.zone')}</TableHead>
                 <TableHead className='hidden md:table-cell'>{t('console.systemInfo.startedAt')}</TableHead>
                 <TableHead className='text-right'>{t('console.systemInfo.lastSeen')}</TableHead>
               </TableRow>
@@ -101,7 +115,7 @@ export function SystemInfoPage() {
             <TableBody>
               {instances.data.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className='py-10 text-center text-[11px] text-subtle'>
+                  <TableCell colSpan={6} className='py-10 text-center text-[11px] text-subtle'>
                     {instances.loading ? t('common.loading') : t('console.systemInfo.empty')}
                   </TableCell>
                 </TableRow>
@@ -114,6 +128,12 @@ export function SystemInfoPage() {
                         <StatusDot tone={instance.status === 'online' ? 'success' : 'warning'} />
                         {instance.status}
                       </span>
+                    </TableCell>
+                    <TableCell className='text-[10.5px] text-subtle'>
+                      {instanceExtra(instance).region || '-'}
+                    </TableCell>
+                    <TableCell className='text-[10.5px] text-subtle'>
+                      {instanceExtra(instance).zone || '-'}
                     </TableCell>
                     <TableCell className='hidden text-[10.5px] text-subtle md:table-cell'>
                       {instance.started_at ? formatDate(instance.started_at * 1000, locale) : '—'}

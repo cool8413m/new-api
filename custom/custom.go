@@ -3,6 +3,7 @@ package custom
 import (
 	customalert "github.com/QuantumNous/new-api/custom/alert"
 	customfilestore "github.com/QuantumNous/new-api/custom/filestore"
+	customhealth "github.com/QuantumNous/new-api/custom/health"
 	customhttp "github.com/QuantumNous/new-api/custom/httpapi"
 	customqueue "github.com/QuantumNous/new-api/custom/queue"
 	customrouting "github.com/QuantumNous/new-api/custom/routing"
@@ -29,12 +30,20 @@ func Start() {
 	customqueue.Start()
 }
 
+// BeginShutdown marks this node not ready so load balancers stop routing new
+// requests before the HTTP server starts graceful shutdown.
+func BeginShutdown() {
+	customhealth.BeginShutdown()
+}
+
 // InitRoutes registers the additive /api/custom management surface. It is
 // called once from router.SetRouter before upstream routes are mounted.
 func InitRoutes(router *gin.Engine) {
 	if router == nil {
 		return
 	}
+	router.GET("/healthz", middleware.DisableCache(), customhealth.Healthz)
+	router.GET("/readyz", middleware.DisableCache(), customhealth.Readyz)
 	group := router.Group("/api/custom")
 	group.Use(middleware.DisableCache(), middleware.AdminAuth())
 	{

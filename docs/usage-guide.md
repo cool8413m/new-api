@@ -626,3 +626,72 @@ OpenAI SDK 只需设置 `base_url` 和 `api_key`。
 - 恢复：先恢复数据库和配置，再启动服务；确认 `SESSION_SECRET` 与备份时一致，否则需要重新登录。
 - 升级：备份 → 单节点升级并验证 → 逐台滚动；关注发布说明与数据库迁移兼容性。
 - 回滚：保留上一版本镜像与数据库备份；涉及密码哈希/登录加密升级时，保留旧版本校验能力（见 `.env.example` 中 Argon2id 说明）。
+
+---
+
+## 13. 多地域高可用加固（E7）
+
+### 13.1 先明确双活级别
+
+- **L1 应用双活 + 数据层高可用（推荐落地）**：两个地域都部署无状态网关节点，同时接入 SLB/GSLB 流量；数据库使用主备/托管高可用，Redis 使用 Sentinel/Cluster/托管高可用。应用层仍要求所有节点共用同一主库。
+- **L2 数据独立双活**：两个地域各自有独立可写数据库，需要租户分片、全局账单/额度单写或分布式事务，属于独立数据架构项目，不能仅靠多部署应用节点实现。
+
+### 13.2 节点区域标识
+
+每个节点按实际位置配置：
+
+```env
+NODE_NAME=api-cn-1
+NODE_REGION=cn-east
+NODE_ZONE=cn-east-1a
+NODE_TYPE=master
+```
+
+- 节点心跳会把 `region`、`zone` 写入系统实例扩展信息
+- 控制台「系统信息」页面展示每个节点的区域/可用区
+- 同一集群内 `NODE_NAME` 必须唯一
+
+### 13.3 健康探针与优雅摘流
+
+- `GET /healthz`：进程存活探针，始终返回 200（排空阶段返回 `status: draining`）
+- `GET /readyz`：就绪探针，检查数据库 ping、Redis ping（如启用）、系统过载和排空状态；不可用时返回 503
+- 负载均衡健康检查使用 `/readyz`，不要再用 `/api/status` 做摘流判断
+- 配置优雅停机：
+
+```env
+SHUTDOWN_DRAIN_SECONDS=10
+SHUTDOWN_TIMEOUT_SECONDS=120
+```
+
+停止节点时先调用 `custom.BeginShutdown` 标记 draining，`/readyz` 立即返回 503，等待 `SHUTDOWN_DRAIN_SECONDS` 让 LB 摘除节点，再执行 HTTP 优雅关闭等待在途请求完成。
+
+### 13.4 反向代理示例
+
+仓库提供：
+
+- `deploy/nginx-ha.conf`：least_conn、SSE 关闭缓冲、WebSocket 升级、超时、健康检查、失败重试示例
+- `deploy/env.ha.example`：多节点共享配置模板
+
+生产要求：
+
+- Nginx 或 SLB 关闭对 `/api`、`/v1` 的响应缓冲和缓存
+- `TRUSTED_PROXIES` 填反代真实地址/CIDR，避免客户端 IP 和限流失真
+- WebSocket / SSE 较长读超时
+- 多节点共用同一个主数据库和同一套 Redis
+- 所有节点 `SESSION_SECRET` 一致；共享 Redis 时 `CRYPTO_SECRET` 一致
+
+### 13.5 故障切换演练清单
+
+1. 两个地域应用节点同时在线，`/readyz` 均为 200，`/api/system-info/instances` 能看到两个节点和区域信息。
+2. 模拟主动停机：节点进入 draining，LB 不再向该节点发送新请求，在途 SSE/请求完成。
+3. 杀掉一个地域的应用节点：GSLB/LB 摘除后，登录、对话、渠道切换、支付回调、任务轮询、文件转存、告警评估均正常。
+4. 数据库主备切换：应用自动重连，鉴权/额度预扣/计费结算仍读主库，人工核对账务无重复扣费。
+5. Redis 故障：共享限流/缓存按降级策略处理，Session 回源数据库；恢复后验证配置同步。
+6. 观察 `/custom/metrics` 的节点在线数、健康探针、任务队列和告警状态。
+
+### 13.6 部署边界
+
+- `/healthz`、`/readyz` 用于 LB 探针和运维监控，不返回敏感配置
+- 指标抓取 `/custom/metrics` 建议配置 `metrics.token` 并仅向监控网络开放
+- 多节点不要求 sticky session，会话与限流状态由共享数据库/Redis 维护
+- 异地部署时需重点关注跨地域数据库/Redis 延迟、超时和重连；不建议应用层直连跨地域从库做鉴权或计费读取

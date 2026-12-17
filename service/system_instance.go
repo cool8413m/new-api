@@ -129,6 +129,16 @@ func ReportCurrentSystemInstance() error {
 		},
 		Sync: NodeSyncStates(),
 	}
+	extra := map[string]any{}
+	if region := strings.TrimSpace(os.Getenv("NODE_REGION")); region != "" {
+		extra["region"] = region
+	}
+	if zone := strings.TrimSpace(os.Getenv("NODE_ZONE")); zone != "" {
+		extra["zone"] = zone
+	}
+	if len(extra) > 0 {
+		info.Extra = extra
+	}
 	return model.UpsertSystemInstance(identity.Name, info, common.StartTime, common.GetTimestamp())
 }
 

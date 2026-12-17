@@ -39,6 +39,24 @@ func GetCurrentLogPath() string {
 	return currentLogPath
 }
 
+// CloseLogger closes the active log file and restores the default writers.
+func CloseLogger() {
+	setupLogLock.Lock()
+	defer setupLogLock.Unlock()
+	currentLogPathMu.Lock()
+	file := currentLogFile
+	currentLogFile = nil
+	currentLogPath = ""
+	currentLogPathMu.Unlock()
+	common.LogWriterMu.Lock()
+	if file != nil {
+		_ = file.Close()
+	}
+	gin.DefaultWriter = os.Stdout
+	gin.DefaultErrorWriter = os.Stderr
+	common.LogWriterMu.Unlock()
+}
+
 func SetupLogger() {
 	defer func() {
 		setupLogWorking = false

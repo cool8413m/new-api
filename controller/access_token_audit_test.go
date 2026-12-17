@@ -834,6 +834,12 @@ func newAuditTestDatabase(t *testing.T, kind, dsn string) (*gorm.DB, string) {
 		path := t.TempDir() + "/audit.db"
 		db, err := gorm.Open(sqlite.Open(path), &gorm.Config{})
 		require.NoError(t, err)
+		t.Cleanup(func() {
+			connection, err := db.DB()
+			if err == nil {
+				_ = connection.Close()
+			}
+		})
 		return db, path
 	}
 	require.NotEmpty(t, dsn)
@@ -1060,6 +1066,16 @@ func TestAuditDatabaseMatrix(t *testing.T) {
 						t.Setenv("SQL_DSN", isolatedDSN)
 					}
 					model.DB, model.LOG_DB = db, db
+					t.Cleanup(func() {
+						for _, database := range []*gorm.DB{db, model.DB, model.LOG_DB} {
+							if database == nil {
+								continue
+							}
+							if connection, err := database.DB(); err == nil {
+								_ = connection.Close()
+							}
+						}
+					})
 					common.SetDatabaseTypes(tc.typ, tc.typ)
 					versionSQL := "SELECT version()"
 					if tc.name == "sqlite" {
@@ -1074,9 +1090,16 @@ func TestAuditDatabaseMatrix(t *testing.T) {
 						require.NoError(t, db.Create(&releasedAuditUser{Username: "released-owner", Password: "placeholder", AccessToken: &legacy, AffCode: "released-aff", Quota: 1234}).Error)
 						require.NoError(t, db.Create(&releasedAuditLog{UserId: 1, Type: model.LogTypeLogin, Content: "historical login", CreatedAt: 100, RequestId: "legacy-request"}).Error)
 					}
+					var previousInitDB *gorm.DB
 					for range 2 {
 						require.NoError(t, model.InitDB())
 						require.NoError(t, model.InitLogDB())
+						if previousInitDB != nil && previousInitDB != db {
+							if connection, err := previousInitDB.DB(); err == nil {
+								_ = connection.Close()
+							}
+						}
+						previousInitDB = model.DB
 					}
 					if !upgrade {
 						require.NoError(t, db.Create(&model.User{Username: "fresh-owner", Password: "placeholder", AffCode: "fresh-aff"}).Error)

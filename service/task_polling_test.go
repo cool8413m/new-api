@@ -849,7 +849,7 @@ func TestSweepTimedOutTasksHonorsRefundRolloutBoundary(t *testing.T) {
 	assert.Zero(t, reloadedLegacy.Quota)
 	assert.Zero(t, reloadedModern.Quota)
 	assert.Contains(t, reloadedLegacy.FailReason, "old system")
-	assert.Equal(t, "Task timed out", reloadedModern.FailReason)
+	assert.Equal(t, "The task timed out while waiting for the upstream service.", reloadedModern.FailReason)
 	assert.Equal(t, initialQuota+modernTaskQuota, getUserQuota(t, userID))
 	assert.Equal(t, int64(1), countLogs(t))
 }
@@ -884,7 +884,7 @@ func TestSweepTimedOutTasksAtTheDefaultDeadline(t *testing.T) {
 	assert.NotEqualValues(t, model.TaskStatusFailure, reloadedRunning.Status)
 	assert.Equal(t, taskQuota, reloadedRunning.Quota)
 	assert.EqualValues(t, model.TaskStatusFailure, reloadedStuck.Status)
-	assert.Equal(t, "Task timed out", reloadedStuck.FailReason)
+	assert.Equal(t, "The task timed out while waiting for the upstream service.", reloadedStuck.FailReason)
 	assert.Equal(t, initialQuota+taskQuota, getUserQuota(t, userID))
 	assert.Zero(t, reloadedStuck.Quota)
 	sweepTimedOutTasks(context.Background())

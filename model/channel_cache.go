@@ -120,6 +120,21 @@ func SyncChannelCache(frequency int) {
 	}
 }
 
+func splitExcludedChannelFilter(filters []dto.ChannelFilter) ([]dto.ChannelFilter, map[int]bool) {
+	base := make([]dto.ChannelFilter, 0, len(filters))
+	excluded := make(map[int]bool)
+	for _, filter := range filters {
+		if filter.Kind == dto.FilterExcludedChannel {
+			for _, id := range filter.ExcludedChannelIDs {
+				excluded[id] = true
+			}
+			continue
+		}
+		base = append(base, filter)
+	}
+	return base, excluded
+}
+
 func GetRandomSatisfiedChannel(
 	group string,
 	model string,
@@ -134,13 +149,14 @@ func GetRandomSatisfiedChannel(
 	channelSyncLock.RLock()
 	defer channelSyncLock.RUnlock()
 
+	baseFilters, excluded := splitExcludedChannelFilter(filters)
 	// First, try to find channels with the exact model name.
-	channels, _ := filterCandidateIDs(group2model2channels[group][model], model, filters)
+	channels, _ := filterCandidateIDs(group2model2channels[group][model], model, baseFilters)
 
 	// If no channels found, try to find channels with the normalized model name.
 	if len(channels) == 0 {
 		normalizedModel := ratio_setting.RoutingMatchModelName(model)
-		channels, _ = filterCandidateIDs(group2model2channels[group][normalizedModel], model, filters)
+		channels, _ = filterCandidateIDs(group2model2channels[group][normalizedModel], model, baseFilters)
 	}
 
 	if len(channels) == 0 {
@@ -168,27 +184,48 @@ func GetRandomSatisfiedChannel(
 	}
 	sort.Sort(sort.Reverse(sort.IntSlice(sortedUniquePriorities)))
 
-	if retry >= len(uniquePriorities) {
-		retry = len(uniquePriorities) - 1
+	if retry >= len(sortedUniquePriorities) {
+		retry = len(sortedUniquePriorities) - 1
 	}
-	targetPriority := int64(sortedUniquePriorities[retry])
+	targetPriority := sortedUniquePriorities[retry]
 
-	// get the priority for the given retry number
-	var targetChannels []*Channel
-	for _, channelId := range channels {
-		if channel, ok := channelsIDM[channelId]; ok {
-			if channel.GetPriority() == targetPriority {
-				targetChannels = append(targetChannels, channel)
+	channelsAtPriority := func(priority int, skipExcluded bool) ([]*Channel, error) {
+		var picked []*Channel
+		for _, channelId := range channels {
+			if skipExcluded && excluded[channelId] {
+				continue
 			}
-		} else {
-			return nil, fmt.Errorf("database consistency error: channel #%d does not exist, please contact the administrator", channelId)
+			channel, ok := channelsIDM[channelId]
+			if !ok {
+				return nil, fmt.Errorf("database consistency error: channel #%d does not exist, please contact the administrator", channelId)
+			}
+			if int(channel.GetPriority()) == priority {
+				picked = append(picked, channel)
+			}
+		}
+		return picked, nil
+	}
+
+	// Prefer untried channels, walking down priority tiers when a tier has only
+	// channels already attempted in this request.
+	for index := retry; index < len(sortedUniquePriorities); index++ {
+		candidates, err := channelsAtPriority(sortedUniquePriorities[index], true)
+		if err != nil {
+			return nil, err
+		}
+		if len(candidates) > 0 {
+			return PickWeightedChannel(candidates)
 		}
 	}
-
+	// Every remaining tier was exhausted; fall back to the requested tier
+	// including tried channels so a single-channel deployment still retries.
+	targetChannels, err := channelsAtPriority(targetPriority, false)
+	if err != nil {
+		return nil, err
+	}
 	if len(targetChannels) == 0 {
 		return nil, errors.New(fmt.Sprintf("no channel found, group: %s, model: %s, priority: %d", group, model, targetPriority))
 	}
-
 	return PickWeightedChannel(targetChannels)
 }
 

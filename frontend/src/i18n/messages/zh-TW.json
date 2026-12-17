@@ -1402,5 +1402,7 @@
   "console.discounts.audit.create": "建立",
   "console.discounts.audit.update": "修改",
   "console.discounts.audit.delete": "刪除",
-  "console.discounts.actions": "操作"
+  "console.discounts.actions": "操作",
+  "console.systemInfo.region": "區域",
+  "console.systemInfo.zone": "可用區"
 }

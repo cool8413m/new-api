@@ -51,6 +51,18 @@ func filterCandidateIDs(ids []int, modelName string, filters []dto.ChannelFilter
 	if len(ids) == 0 {
 		return ids, ""
 	}
+	if ChannelHealthFilter != nil {
+		healthy := make([]int, 0, len(ids))
+		for _, id := range ids {
+			channel, exists := channelsIDM[id]
+			if exists && ChannelHealthFilter(channel) {
+				healthy = append(healthy, id)
+			} else if !exists {
+				healthy = append(healthy, id)
+			}
+		}
+		ids = healthy
+	}
 	kept = ids
 	for _, kind := range filterEvalOrder {
 		kindFilters := filtersByKind(filters, kind)

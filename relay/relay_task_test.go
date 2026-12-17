@@ -127,7 +127,7 @@ func TestRealtimeFetchRefundsTaskItFindsFailed(t *testing.T) {
 	var stored model.Task
 	require.NoError(t, database.First(&stored, task.ID).Error)
 	assert.Equal(t, model.TaskStatus(model.TaskStatusFailure), stored.Status)
-	assert.Equal(t, "blocked by safety", stored.FailReason)
+	assert.Equal(t, "The task was rejected because its content does not meet the safety policy.", stored.FailReason)
 	assert.Zero(t, stored.Quota, "the failed task is refunded")
 	var user model.User
 	require.NoError(t, database.First(&user, 7).Error)

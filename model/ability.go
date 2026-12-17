@@ -171,7 +171,8 @@ func GetChannel(
 	if err != nil {
 		return nil, err
 	}
-	abilities = filterAbilitiesByConstraints(abilities, model, filters)
+	baseFilters, excluded := splitExcludedChannelFilter(filters)
+	abilities = filterAbilitiesByConstraints(abilities, model, baseFilters)
 	// Like the memory cache, retry with the routing name (for example without
 	// @ modifiers) when no channel serves the exact name.
 	if normalized := ratio_setting.RoutingMatchModelName(model); len(abilities) == 0 && normalized != "" && normalized != model {
@@ -179,49 +180,72 @@ func GetChannel(
 		if err != nil {
 			return nil, err
 		}
-		abilities = filterAbilitiesByConstraints(abilities, model, filters)
+		abilities = filterAbilitiesByConstraints(abilities, model, baseFilters)
 	}
-	if len(abilities) > 0 {
-		priorities := make([]int64, 0)
-		seen := make(map[int64]bool)
-		for _, ability := range abilities {
-			priority := int64(0)
-			if ability.Priority != nil {
-				priority = *ability.Priority
-			}
-			if !seen[priority] {
-				seen[priority] = true
-				priorities = append(priorities, priority)
-			}
-		}
-		sort.Slice(priorities, func(i, j int) bool { return priorities[i] > priorities[j] })
-		if retry >= len(priorities) {
-			retry = len(priorities) - 1
-		}
-		targetPriority := priorities[retry]
-		abilities = lo.Filter(abilities, func(ability Ability, _ int) bool {
-			return ability.Priority == nil && targetPriority == 0 || ability.Priority != nil && *ability.Priority == targetPriority
-		})
-	}
-	channel := Channel{}
-	if len(abilities) > 0 {
-		// Randomly choose one
-		weightSum := uint(0)
-		for _, ability_ := range abilities {
-			weightSum += ability_.Weight + 10
-		}
-		// Randomly choose one
-		weight := common.GetRandomInt(int(weightSum))
-		for _, ability_ := range abilities {
-			weight -= int(ability_.Weight) + 10
-			//log.Printf("weight: %d, ability weight: %d", weight, *ability_.Weight)
-			if weight <= 0 {
-				channel.Id = ability_.ChannelId
-				break
-			}
-		}
-	} else {
+	if len(abilities) == 0 {
 		return nil, nil
+	}
+	abilityPriority := func(ability Ability) int64 {
+		if ability.Priority == nil {
+			return 0
+		}
+		return *ability.Priority
+	}
+	priorities := make([]int64, 0)
+	seen := make(map[int64]bool)
+	for _, ability := range abilities {
+		priority := abilityPriority(ability)
+		if !seen[priority] {
+			seen[priority] = true
+			priorities = append(priorities, priority)
+		}
+	}
+	sort.Slice(priorities, func(i, j int) bool { return priorities[i] > priorities[j] })
+	if retry >= len(priorities) {
+		retry = len(priorities) - 1
+	}
+	targetPriority := priorities[retry]
+	pickAtPriority := func(priority int64, skipExcluded bool) []Ability {
+		picked := make([]Ability, 0, len(abilities))
+		for _, ability := range abilities {
+			if abilityPriority(ability) != priority {
+				continue
+			}
+			if skipExcluded && excluded[ability.ChannelId] {
+				continue
+			}
+			picked = append(picked, ability)
+		}
+		return picked
+	}
+	var selected []Ability
+	for index := retry; index < len(priorities); index++ {
+		if candidates := pickAtPriority(priorities[index], true); len(candidates) > 0 {
+			selected = candidates
+			break
+		}
+	}
+	if len(selected) == 0 {
+		selected = pickAtPriority(targetPriority, false)
+	}
+	if len(selected) == 0 {
+		return nil, nil
+	}
+	weightSum := uint(0)
+	for _, ability := range selected {
+		weightSum += ability.Weight + 10
+	}
+	weight := common.GetRandomInt(int(weightSum))
+	channel := Channel{}
+	for _, ability := range selected {
+		weight -= int(ability.Weight) + 10
+		if weight <= 0 {
+			channel.Id = ability.ChannelId
+			break
+		}
+	}
+	if channel.Id == 0 && len(selected) > 0 {
+		channel.Id = selected[0].ChannelId
 	}
 	err = DB.First(&channel, "id = ?", channel.Id).Error
 	return &channel, err

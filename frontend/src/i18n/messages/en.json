@@ -1842,5 +1842,7 @@
   "console.discounts.audit.create": "Create",
   "console.discounts.audit.update": "Update",
   "console.discounts.audit.delete": "Delete",
-  "console.discounts.actions": "Actions"
+  "console.discounts.actions": "Actions",
+  "console.systemInfo.region": "Region",
+  "console.systemInfo.zone": "Zone"
 }

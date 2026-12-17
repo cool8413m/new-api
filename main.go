@@ -260,6 +260,14 @@ func main() {
 	sig := <-quit
 	common.SysLog(common.LogText("received signal: %v, shutting down...", sig))
 
+	// Mark this node unready before graceful shutdown so load balancers can
+	// stop routing new requests; optionally keep serving briefly for drain.
+	custom.BeginShutdown()
+	if drainSeconds := common.GetEnvOrDefault("SHUTDOWN_DRAIN_SECONDS", 0); drainSeconds > 0 {
+		common.SysLog(common.LogText("waiting %d seconds for load balancer drain", drainSeconds))
+		time.Sleep(time.Duration(drainSeconds) * time.Second)
+	}
+
 	// SSE streams may run for minutes; give them time to finish before forced exit
 	shutdownTimeout := time.Duration(common.GetEnvOrDefault("SHUTDOWN_TIMEOUT_SECONDS", 120)) * time.Second
 	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)

@@ -25,6 +25,13 @@ const (
 	InputTransferEnabled      = "file_storage.input_transfer_enabled"
 	OutputTransferEnabled     = "file_storage.output_transfer_enabled"
 	FileStorageMaxFileMB      = "file_storage.max_file_mb"
+	QueueRunnerEnabled        = "queue.custom_runner_enabled"
+	QueueShards               = "queue.shards"
+	QueueBatchSize            = "queue.batch_size"
+	QueuePollIntervalSeconds  = "queue.poll_interval_seconds"
+	QueueLeaseSeconds         = "queue.lease_seconds"
+	QueueDefaultPriority      = "queue.default_priority"
+	QueueAgingIntervalSeconds = "queue.aging_interval_seconds"
 )
 
 var defaults = map[string]string{
@@ -39,6 +46,13 @@ var defaults = map[string]string{
 	InputTransferEnabled:      "true",
 	OutputTransferEnabled:     "true",
 	FileStorageMaxFileMB:      "256",
+	QueueRunnerEnabled:        "true",
+	QueueShards:               "4",
+	QueueBatchSize:            "100",
+	QueuePollIntervalSeconds:  "15",
+	QueueLeaseSeconds:         "300",
+	QueueDefaultPriority:      "100",
+	QueueAgingIntervalSeconds: "300",
 }
 
 var descriptions = map[string]string{
@@ -53,6 +67,13 @@ var descriptions = map[string]string{
 	InputTransferEnabled:      "Copy incoming request media files into platform object storage",
 	OutputTransferEnabled:     "Persist generated task artifacts into platform object storage",
 	FileStorageMaxFileMB:      "Maximum size in MiB for one stored input or output file",
+	QueueRunnerEnabled:        "Use the sharded custom async-task poller instead of the upstream single poller",
+	QueueShards:               "Number of shards for parallel async-task polling",
+	QueueBatchSize:            "Maximum number of tasks one shard polls per pass",
+	QueuePollIntervalSeconds:  "Idle interval between shard polling passes",
+	QueueLeaseSeconds:         "Shard lease duration for multi-node failover",
+	QueueDefaultPriority:      "Default polling priority when no rule matches",
+	QueueAgingIntervalSeconds: "Seconds of waiting that add one priority point; 0 disables aging",
 }
 
 var (
@@ -217,7 +238,7 @@ func Update(values map[string]string) error {
 
 func validateValue(key, value string) error {
 	switch key {
-	case ErrorNormalizationEnabled, RoutingExcludeTried, RoutingHealthEnabled, ResponseProjectionStrict, RoutingPriorityEnabled, FileStorageEnabled, InputTransferEnabled, OutputTransferEnabled:
+	case ErrorNormalizationEnabled, RoutingExcludeTried, RoutingHealthEnabled, ResponseProjectionStrict, RoutingPriorityEnabled, FileStorageEnabled, InputTransferEnabled, OutputTransferEnabled, QueueRunnerEnabled:
 		if _, err := strconv.ParseBool(value); err != nil {
 			return errors.New(key + " must be true or false")
 		}
@@ -235,6 +256,36 @@ func validateValue(key, value string) error {
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 1 || n > 4096 {
 			return errors.New(key + " must be between 1 and 4096")
+		}
+	case QueueShards:
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 1 || n > 32 {
+			return errors.New(key + " must be between 1 and 32")
+		}
+	case QueueBatchSize:
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 1 || n > 1000 {
+			return errors.New(key + " must be between 1 and 1000")
+		}
+	case QueuePollIntervalSeconds:
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 1 || n > 3600 {
+			return errors.New(key + " must be between 1 and 3600")
+		}
+	case QueueLeaseSeconds:
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 10 || n > 86400 {
+			return errors.New(key + " must be between 10 and 86400")
+		}
+	case QueueDefaultPriority:
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 0 || n > 100000 {
+			return errors.New(key + " must be between 0 and 100000")
+		}
+	case QueueAgingIntervalSeconds:
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 0 || n > 86400 {
+			return errors.New(key + " must be between 0 and 86400")
 		}
 	}
 	return nil

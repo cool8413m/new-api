@@ -184,6 +184,7 @@ func main() {
 		return a
 	}
 	service.ReportTaskFunc = requestplugin.ReportTask
+	custom.Start()
 
 	// Register the periodic channel test, balance update, upstream model update,
 	// and async task polling (Midjourney / Suno / video) jobs as scheduled system tasks

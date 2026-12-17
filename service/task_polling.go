@@ -94,6 +94,13 @@ func reportFailedTasks(tasks []*model.Task, reason string) {
 	}
 }
 
+// SweepTimedOutTasksOnce exposes one timeout sweep pass to the custom queue
+// runner. The sweep uses per-task CAS and refunds exactly like the upstream
+// polling pass.
+func SweepTimedOutTasksOnce(ctx context.Context) {
+	sweepTimedOutTasks(ctx)
+}
+
 // sweepTimedOutTasks 在主轮询之前独立清理超时任务。
 // 每次最多处理 100 条，剩余的下个周期继续处理。
 // 使用 per-task CAS (UpdateWithStatus) 防止覆盖被正常轮询已推进的任务。

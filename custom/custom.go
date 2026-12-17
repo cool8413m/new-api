@@ -3,6 +3,7 @@ package custom
 import (
 	customfilestore "github.com/QuantumNous/new-api/custom/filestore"
 	customhttp "github.com/QuantumNous/new-api/custom/httpapi"
+	customqueue "github.com/QuantumNous/new-api/custom/queue"
 	customrouting "github.com/QuantumNous/new-api/custom/routing"
 	customsettings "github.com/QuantumNous/new-api/custom/settings"
 	"github.com/QuantumNous/new-api/middleware"
@@ -18,6 +19,12 @@ func Init() {
 	service.SetTaskArtifactStore(customfilestore.NewArtifactStore())
 	service.TaskOutputPersistHook = customfilestore.ScheduleTerminalTask
 	service.RequestBodyRewriteHook = customfilestore.RewriteRequestBody
+}
+
+// Start launches background components after upstream adaptor factories and
+// resource hooks are wired. It is called once from main before serving.
+func Start() {
+	customqueue.Start()
 }
 
 // InitRoutes registers the additive /api/custom management surface. It is
@@ -42,6 +49,13 @@ func InitRoutes(router *gin.Engine) {
 		group.GET("/task-failures/stats", customhttp.GetFailureStats)
 		group.GET("/routing/health", customhttp.GetRoutingHealth)
 		group.GET("/monitor/overview", customhttp.GetMonitorOverview)
+
+		group.GET("/queue/overview", customhttp.GetQueueOverview)
+		group.GET("/queue/priority-rules", customhttp.ListQueuePriorityRules)
+		group.POST("/queue/priority-rules", customhttp.SaveQueuePriorityRule)
+		group.DELETE("/queue/priority-rules/:id", customhttp.DeleteQueuePriorityRule)
+		group.GET("/queue/tasks", customhttp.ListQueueTasks)
+		group.POST("/queue/tasks/:task_id/priority", customhttp.SetQueueTaskPriority)
 
 		group.GET("/storage/backends", customhttp.ListStorageBackends)
 		group.POST("/storage/backends", customhttp.SaveStorageBackend)

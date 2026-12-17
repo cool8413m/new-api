@@ -43,6 +43,35 @@ type CustomTaskFailure struct {
 	CreatedAt      int64  `gorm:"bigint;index" json:"created_at"`
 }
 
+type CustomQueuePriorityRule struct {
+	ID         int    `gorm:"primaryKey" json:"id"`
+	Name       string `gorm:"type:varchar(128);not null;default:''" json:"name"`
+	MatchType  string `gorm:"type:varchar(32);not null;default:'default'" json:"match_type"`
+	MatchValue string `gorm:"type:varchar(191);not null;default:''" json:"match_value"`
+	Priority   int    `gorm:"not null;default:100" json:"priority"`
+	Enabled    bool   `gorm:"not null;index" json:"enabled"`
+	CreatedAt  int64  `gorm:"bigint;index" json:"created_at"`
+	UpdatedAt  int64  `gorm:"bigint" json:"updated_at"`
+}
+
+type CustomTaskQueueState struct {
+	ID             int    `gorm:"primaryKey" json:"id"`
+	TaskID         string `gorm:"type:varchar(191);index" json:"task_id"`
+	Platform       string `gorm:"type:varchar(64);index" json:"platform"`
+	ManualPriority *int   `json:"manual_priority"`
+	LastPolledAt   int64  `gorm:"bigint;index" json:"last_polled_at"`
+	PollCount      int    `gorm:"not null;default:0" json:"poll_count"`
+	CreatedAt      int64  `gorm:"bigint;index" json:"created_at"`
+	UpdatedAt      int64  `gorm:"bigint" json:"updated_at"`
+}
+
+type CustomQueueLease struct {
+	ShardID     int    `gorm:"primaryKey" json:"shard_id"`
+	Owner       string `gorm:"type:varchar(191);not null;default:''" json:"owner"`
+	LockedUntil int64  `gorm:"bigint;index" json:"locked_until"`
+	UpdatedAt   int64  `gorm:"bigint" json:"updated_at"`
+}
+
 type CustomStorageBackend struct {
 	ID                int    `gorm:"primaryKey" json:"id"`
 	Name              string `gorm:"type:varchar(128);not null;index" json:"name"`
@@ -127,5 +156,8 @@ func Migrate(db *gorm.DB) error {
 		&CustomStorageRoute{},
 		&CustomFileAsset{},
 		&CustomFileTransferJob{},
+		&CustomQueuePriorityRule{},
+		&CustomTaskQueueState{},
+		&CustomQueueLease{},
 	)
 }

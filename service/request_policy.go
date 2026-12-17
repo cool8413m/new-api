@@ -8,6 +8,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	customrouting "github.com/QuantumNous/new-api/custom/routing"
 	"github.com/QuantumNous/new-api/model"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/types"
@@ -161,6 +162,9 @@ func MarkRequestPolicySuccess(c *gin.Context, stream *relaycommon.StreamStatus) 
 	channelID := 0
 	if c != nil {
 		channelID = c.GetInt("channel_id")
+	}
+	if state.Successful && channelID > 0 {
+		customrouting.RecordSuccess(channelID)
 	}
 	state.AddEvent(PolicyEvent{ChannelID: channelID, Decision: decision})
 }

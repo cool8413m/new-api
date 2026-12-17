@@ -11,6 +11,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	customerrornorm "github.com/QuantumNous/new-api/custom/errornorm"
 	taskdto "github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/logger"
@@ -804,7 +805,7 @@ func executeTaskSubmissionWith(
 			task.FinishTime = time.Now().Unix()
 		}
 		if immediate.Status == model.TaskStatusFailure {
-			task.FailReason = immediate.Reason
+			task.FailReason = customerrornorm.NormalizeTaskFailure(task, "", immediate.Reason, 0).Message
 		}
 		if immediate.Url != "" {
 			task.PrivateData.ResultURL = immediate.Url
@@ -946,7 +947,15 @@ func respondTaskSubmissionError(c *gin.Context, taskErr *taskdto.TaskError) {
 // respondTaskError 统一输出 Task 错误响应（含 429 限流提示改写）
 func respondTaskError(c *gin.Context, taskErr *taskdto.TaskError) {
 	public := *taskErr
-	public.Message = common.PublicErrorText(taskErr.Message)
+	if taskErr.LocalError {
+		// Local validation and request-plugin rejections are already defined by
+		// this gateway/plugin and keep their explicit code and message.
+		public.Message = common.PublicErrorText(taskErr.Message)
+	} else {
+		normalized := customerrornorm.NormalizeSubmissionError(c, taskErr.Code, taskErr.Message, taskErr.StatusCode)
+		public.Code = normalized.Code
+		public.Message = normalized.Message
+	}
 	if taskErr.StatusCode == http.StatusTooManyRequests {
 		public.Message = i18n.T(c, i18n.MsgRelayGroupUpstreamSaturated)
 	}

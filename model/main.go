@@ -11,6 +11,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	customstore "github.com/QuantumNous/new-api/custom/store"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/driver/clickhouse"
@@ -398,6 +399,11 @@ func migrateDB() error {
 		if err := DB.AutoMigrate(&SubscriptionPlan{}); err != nil {
 			return err
 		}
+	}
+	// CUSTOM: custom extension tables live under their own prefix and are
+	// migrated only inside the existing single-master migration path.
+	if err := customstore.Migrate(DB); err != nil {
+		return err
 	}
 	return nil
 }

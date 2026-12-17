@@ -13,7 +13,12 @@ var filterEvalOrder = []dto.ChannelFilterKind{
 	dto.FilterTaskPluginEndpoint,
 	dto.FilterTaskPluginIdentity,
 	dto.FilterResponsesWebSocket,
+	dto.FilterExcludedChannel,
 }
+
+// ChannelHealthFilter is an optional custom routing hook set by the custom
+// extension layer. It returns false for a channel in health cooldown.
+var ChannelHealthFilter func(*Channel) bool
 
 // ChannelSatisfiesFilters reports whether ch passes every filter.
 // On false, it returns the first violated filter in filterEvalOrder for error
@@ -21,6 +26,9 @@ var filterEvalOrder = []dto.ChannelFilterKind{
 func ChannelSatisfiesFilters(ch *Channel, modelName string, filters []dto.ChannelFilter) (bool, dto.ChannelFilterKind) {
 	if ch == nil {
 		return false, ""
+	}
+	if ChannelHealthFilter != nil && !ChannelHealthFilter(ch) {
+		return false, dto.ChannelFilterKind("channel_health")
 	}
 	for _, kind := range filterEvalOrder {
 		for _, filter := range filters {
@@ -57,6 +65,11 @@ func filterCandidateIDs(ids []int, modelName string, filters []dto.ChannelFilter
 			}
 		}
 		if len(kept) > 0 && len(next) == 0 {
+			if kind == dto.FilterExcludedChannel {
+				// If every candidate is excluded, keep the previous candidates so
+				// single-channel deployments retain normal retry behavior.
+				continue
+			}
 			return next, kind
 		}
 		kept = next
@@ -79,6 +92,9 @@ func candidatePassesKindFilters(ch *Channel, exists bool, modelName string, kind
 		return true
 	}
 	if !exists || ch == nil {
+		return false
+	}
+	if ChannelHealthFilter != nil && !ChannelHealthFilter(ch) {
 		return false
 	}
 	for _, filter := range filters {
@@ -124,6 +140,8 @@ func channelMatchesFilter(ch *Channel, modelName string, filter dto.ChannelFilte
 		// group, priority, weight, affinity, and pin rules. Unrelated type-61
 		// plugins cannot execute this endpoint unless their relay routes do.
 		return relayChannel || pluginChannel
+	case dto.FilterExcludedChannel:
+		return !slices.Contains(filter.ExcludedChannelIDs, ch.Id)
 	case dto.FilterResponsesWebSocket:
 		if !ch.GetSetting().ResponsesWebSocketEnabled {
 			return false

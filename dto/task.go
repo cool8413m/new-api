@@ -36,10 +36,10 @@ type TaskDto struct {
 	CreatedAt            int64  `json:"created_at"`
 	UpdatedAt            int64  `json:"updated_at"`
 	TaskID               string `json:"task_id"`
-	Platform             string `json:"platform"`
+	Platform             string `json:"platform,omitempty"`
 	UserId               int    `json:"user_id"`
 	Group                string `json:"group"`
-	ChannelId            int    `json:"channel_id"`
+	ChannelId            int    `json:"channel_id,omitempty"`
 	Quota                int    `json:"quota"`
 	Action               string `json:"action"`
 	Status               string `json:"status"`

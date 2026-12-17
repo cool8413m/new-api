@@ -13,6 +13,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	customerrornorm "github.com/QuantumNous/new-api/custom/errornorm"
 	taskdto "github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
@@ -85,7 +86,7 @@ func reportFailedTasks(tasks []*model.Task, reason string) {
 		if task == nil || task.PrivateData.RequestPlugins == nil {
 			continue
 		}
-		task.Status, task.Progress, task.FailReason = model.TaskStatusFailure, "100%", reason
+		task.Status, task.Progress, task.FailReason = model.TaskStatusFailure, "100%", customerrornorm.NormalizeTaskFailure(task, "", reason, 0).Message
 		if task.FinishTime == 0 {
 			task.FinishTime = now
 		}
@@ -124,7 +125,7 @@ func sweepTimedOutTasks(ctx context.Context) {
 			// 避免留下可再次退款的计费状态。
 			task.Quota = 0
 		} else {
-			task.FailReason = reason
+			task.FailReason = customerrornorm.NormalizeTaskFailure(task, "task_timeout", reason, 0).Message
 		}
 
 		won, err := task.UpdateWithStatus(oldStatus)
@@ -420,7 +421,9 @@ func pollTaskBatch(ctx context.Context, adaptor BatchTaskPollingAdaptor, channel
 			task.Progress = responseItem.TaskInfo.Progress
 		}
 		if responseItem.TaskInfo.Reason != "" || task.Status == model.TaskStatusFailure {
-			logger.LogInfo(ctx, common.LogText("%s failed: %s", task.TaskID, task.FailReason))
+			rawReason := task.FailReason
+			task.FailReason = customerrornorm.NormalizeTaskFailure(task, "", rawReason, 0).Message
+			logger.LogInfo(ctx, common.LogText("%s failed: %s", task.TaskID, common.LocalLogPreview(common.PublicErrorText(rawReason))))
 			task.Status = model.TaskStatusFailure
 			task.Progress = "100%"
 		}
@@ -669,8 +672,9 @@ func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *
 		if task.FinishTime == 0 {
 			task.FinishTime = now
 		}
-		task.FailReason = taskResult.Reason
-		logger.LogInfo(ctx, common.LogText("Task %s failed: %s", task.TaskID, task.FailReason))
+		rawReason := taskResult.Reason
+		task.FailReason = customerrornorm.NormalizeTaskFailure(task, "", rawReason, 0).Message
+		logger.LogInfo(ctx, common.LogText("Task %s failed: %s", task.TaskID, common.LocalLogPreview(common.PublicErrorText(rawReason))))
 		taskResult.Progress = taskcommon.ProgressComplete
 		shouldFinalizeBilling = true
 	}
@@ -902,7 +906,7 @@ func failTaskFromPoll(ctx context.Context, adaptor TaskPollingAdaptor, task *mod
 	if task.FinishTime == 0 {
 		task.FinishTime = now
 	}
-	task.FailReason = reason
+	task.FailReason = customerrornorm.NormalizeTaskFailure(task, "", reason, 0).Message
 	won, err := task.UpdateWithStatus(fromStatus)
 	if err != nil {
 		return err

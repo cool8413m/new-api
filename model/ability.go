@@ -259,11 +259,30 @@ func filterAbilitiesByConstraints(abilities []Ability, modelName string, filters
 	}
 
 	filtered := make([]Ability, 0, len(abilities))
+	excludedFallback := make([]Ability, 0, len(abilities))
+	hasExcludedFilter := false
+	baseFilters := make([]dto.ChannelFilter, 0, len(filters))
+	for _, filter := range filters {
+		if filter.Kind == dto.FilterExcludedChannel {
+			hasExcludedFilter = true
+			continue
+		}
+		baseFilters = append(baseFilters, filter)
+	}
 	for _, ability := range abilities {
 		channel := channelsByID[ability.ChannelId]
 		if ok, _ := ChannelSatisfiesFilters(channel, modelName, filters); ok {
 			filtered = append(filtered, ability)
+			continue
 		}
+		if hasExcludedFilter {
+			if ok, _ := ChannelSatisfiesFilters(channel, modelName, baseFilters); ok {
+				excludedFallback = append(excludedFallback, ability)
+			}
+		}
+	}
+	if len(filtered) == 0 && len(excludedFallback) > 0 {
+		return excludedFallback
 	}
 	return filtered
 }

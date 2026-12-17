@@ -5,6 +5,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	customrouting "github.com/QuantumNous/new-api/custom/routing"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
@@ -65,6 +66,15 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 		return
 	}
 	upstreamURLs := common.UpstreamAddresses(c)
+	source := RelayErrorSource(err)
+	// Count channel/transport failures and transient or auth/quota upstream
+	// failures; a normal 400 validation error must not cool down a healthy
+	// channel for other users.
+	if source == "channel" || source == "transport" ||
+		(source == "upstream" && (err.StatusCode == 0 || err.StatusCode == 401 || err.StatusCode == 402 ||
+			err.StatusCode == 403 || err.StatusCode == 429 || err.StatusCode >= 500)) {
+		customrouting.RecordFailure(channelError.ChannelId, err.StatusCode)
+	}
 	logger.LogError(c, common.LogText("channel error (channel #%d, status code: %d): %s", channelError.ChannelId, err.StatusCode, common.LocalLogPreview(err.MaskSensitiveErrorWithStatusCode(upstreamURLs...))))
 	if ShouldDisableChannel(err) && channelError.AutoBan {
 		reason := err.MaskSensitiveErrorWithStatusCode(upstreamURLs...)

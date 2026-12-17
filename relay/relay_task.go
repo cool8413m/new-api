@@ -12,6 +12,8 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	customerrornorm "github.com/QuantumNous/new-api/custom/errornorm"
+	customsettings "github.com/QuantumNous/new-api/custom/settings"
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/logger"
@@ -545,9 +547,16 @@ func videoFetchByIDRespBodyBuilder(c *gin.Context) (respBody []byte, taskResp *d
 	}
 
 	// 通用 TaskDto 格式
+	publicTask := TaskModel2Dto(originTask)
+	publicTask.FailReason = customerrornorm.PublicTaskFailReason(c, originTask)
+	if customsettings.GetBool(customsettings.ResponseProjectionStrict) && c.GetInt("role") < common.RoleAdminUser {
+		publicTask.Platform = ""
+		publicTask.ChannelId = 0
+		publicTask.Data = nil
+	}
 	respBody, err = common.Marshal(dto.TaskResponse[any]{
 		Code: "success",
-		Data: TaskModel2Dto(originTask),
+		Data: publicTask,
 	})
 	if err != nil {
 		taskResp = service.TaskErrorWrapper(err, "marshal_response_failed", http.StatusInternalServerError)

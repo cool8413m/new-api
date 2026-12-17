@@ -114,7 +114,8 @@ func TestTaskLogDTOKeepsFailureReasonAndDoesNotMarkPluginTaskLegacy(t *testing.T
 		FailReason: "provider rejected the request",
 	}
 	failedView := tasksToDto([]*model.Task{failed}, false, common.RoleCommonUser)[0]
-	assert.Equal(t, "provider rejected the request", failedView.FailReason)
+	assert.NotEqual(t, "provider rejected the request", failedView.FailReason)
+	assert.NotContains(t, failedView.FailReason, "provider rejected")
 	assert.False(t, failedView.LegacyVideoAvailable)
 
 	pluginTask := &model.Task{

@@ -21,6 +21,10 @@ const (
 	RoutingCooldownSeconds    = "routing.health_cooldown_seconds"
 	ResponseProjectionStrict  = "response_projection.strict"
 	RoutingPriorityEnabled    = "routing.priority_override_enabled"
+	FileStorageEnabled        = "file_storage.enabled"
+	InputTransferEnabled      = "file_storage.input_transfer_enabled"
+	OutputTransferEnabled     = "file_storage.output_transfer_enabled"
+	FileStorageMaxFileMB      = "file_storage.max_file_mb"
 )
 
 var defaults = map[string]string{
@@ -31,6 +35,10 @@ var defaults = map[string]string{
 	RoutingCooldownSeconds:    "30",
 	ResponseProjectionStrict:  "true",
 	RoutingPriorityEnabled:    "true",
+	FileStorageEnabled:        "true",
+	InputTransferEnabled:      "true",
+	OutputTransferEnabled:     "true",
+	FileStorageMaxFileMB:      "256",
 }
 
 var descriptions = map[string]string{
@@ -41,6 +49,10 @@ var descriptions = map[string]string{
 	RoutingCooldownSeconds:    "Seconds a failing channel remains in cooldown before a half-open probe",
 	ResponseProjectionStrict:  "Hide internal platform, channel and raw provider payload fields from user task responses",
 	RoutingPriorityEnabled:    "Allow administrators to edit channel routing priority metadata from custom console",
+	FileStorageEnabled:        "Enable platform object storage integration",
+	InputTransferEnabled:      "Copy incoming request media files into platform object storage",
+	OutputTransferEnabled:     "Persist generated task artifacts into platform object storage",
+	FileStorageMaxFileMB:      "Maximum size in MiB for one stored input or output file",
 }
 
 var (
@@ -205,7 +217,7 @@ func Update(values map[string]string) error {
 
 func validateValue(key, value string) error {
 	switch key {
-	case ErrorNormalizationEnabled, RoutingExcludeTried, RoutingHealthEnabled, ResponseProjectionStrict, RoutingPriorityEnabled:
+	case ErrorNormalizationEnabled, RoutingExcludeTried, RoutingHealthEnabled, ResponseProjectionStrict, RoutingPriorityEnabled, FileStorageEnabled, InputTransferEnabled, OutputTransferEnabled:
 		if _, err := strconv.ParseBool(value); err != nil {
 			return errors.New(key + " must be true or false")
 		}
@@ -218,6 +230,11 @@ func validateValue(key, value string) error {
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 1 || n > 86400 {
 			return errors.New(key + " must be between 1 and 86400")
+		}
+	case FileStorageMaxFileMB:
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 1 || n > 4096 {
+			return errors.New(key + " must be between 1 and 4096")
 		}
 	}
 	return nil

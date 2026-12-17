@@ -227,6 +227,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			}
 			break
 		}
+		bodyStorage = service.RewriteRequestBodyForChannel(c, bodyStorage, channel)
 		c.Request.Body = io.NopCloser(bodyStorage)
 
 		// The request plugins' reply checks read the answer this attempt
@@ -691,6 +692,7 @@ func executeTaskSubmissionWith(
 			}
 			break
 		}
+		bodyStorage = service.RewriteRequestBodyForChannel(c, bodyStorage, channel)
 		c.Request.Body = io.NopCloser(bodyStorage)
 
 		stage = "submit"

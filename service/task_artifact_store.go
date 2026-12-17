@@ -57,7 +57,18 @@ func init() {
 }
 
 // GetTaskArtifactStore returns the process-wide artifact storage backend. This
-// release always returns the disabled implementation.
+// release always returns the disabled implementation unless a custom storage
+// implementation is installed.
 func GetTaskArtifactStore() TaskArtifactStore {
 	return taskArtifactStore
+}
+
+// SetTaskArtifactStore installs a concrete storage backend for generated task
+// artifacts. Passing nil restores the disabled implementation.
+func SetTaskArtifactStore(store TaskArtifactStore) {
+	if store == nil {
+		taskArtifactStore = &disabledArtifactStore{}
+		return
+	}
+	taskArtifactStore = store
 }

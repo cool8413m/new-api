@@ -43,11 +43,89 @@ type CustomTaskFailure struct {
 	CreatedAt      int64  `gorm:"bigint;index" json:"created_at"`
 }
 
+type CustomStorageBackend struct {
+	ID                int    `gorm:"primaryKey" json:"id"`
+	Name              string `gorm:"type:varchar(128);not null;index" json:"name"`
+	Provider          string `gorm:"type:varchar(32);not null;default:'s3'" json:"provider"`
+	RegionLabel       string `gorm:"type:varchar(32);not null;default:'default'" json:"region_label"`
+	Endpoint          string `gorm:"type:varchar(512);not null" json:"endpoint"`
+	Bucket            string `gorm:"type:varchar(191);not null" json:"bucket"`
+	Region            string `gorm:"type:varchar(128);not null;default:'us-east-1'" json:"region"`
+	Prefix            string `gorm:"type:varchar(255);not null;default:''" json:"prefix"`
+	AccessKey         string `gorm:"type:text;not null;default:''" json:"-"`
+	SecretKey         string `gorm:"type:text;not null;default:''" json:"-"`
+	PublicBaseURL     string `gorm:"type:varchar(512);not null;default:''" json:"public_base_url"`
+	PathStyle         bool   `gorm:"not null" json:"path_style"`
+	PresignTTLSeconds int    `gorm:"not null;default:900" json:"presign_ttl_seconds"`
+	Enabled           bool   `gorm:"not null;index" json:"enabled"`
+	CreatedAt         int64  `gorm:"bigint;index" json:"created_at"`
+	UpdatedAt         int64  `gorm:"bigint" json:"updated_at"`
+}
+
+type CustomStorageRoute struct {
+	ID         int    `gorm:"primaryKey" json:"id"`
+	Name       string `gorm:"type:varchar(128);not null;default:''" json:"name"`
+	MatchType  string `gorm:"type:varchar(32);not null;default:'default'" json:"match_type"`
+	MatchValue string `gorm:"type:varchar(191);not null;default:''" json:"match_value"`
+	BackendID  int    `gorm:"not null;index" json:"backend_id"`
+	Priority   int    `gorm:"not null;default:100;index" json:"priority"`
+	Enabled    bool   `gorm:"not null;index" json:"enabled"`
+	CreatedAt  int64  `gorm:"bigint;index" json:"created_at"`
+	UpdatedAt  int64  `gorm:"bigint" json:"updated_at"`
+}
+
+type CustomFileAsset struct {
+	ID          int    `gorm:"primaryKey" json:"id"`
+	UserID      int    `gorm:"index" json:"user_id"`
+	RequestID   string `gorm:"type:varchar(191);index" json:"request_id"`
+	TaskID      string `gorm:"type:varchar(191);index" json:"task_id"`
+	Direction   string `gorm:"type:varchar(16);not null;default:'output';index" json:"direction"`
+	ChannelID   int    `gorm:"index" json:"channel_id"`
+	ChannelType int    `gorm:"index" json:"channel_type"`
+	PluginKey   string `gorm:"type:varchar(128);index" json:"plugin_key"`
+	ModelName   string `gorm:"type:varchar(191);index" json:"model_name"`
+	ArtifactKey string `gorm:"type:varchar(128);index" json:"artifact_key"`
+	BackendID   int    `gorm:"index" json:"backend_id"`
+	Bucket      string `gorm:"type:varchar(191)" json:"bucket"`
+	ObjectKey   string `gorm:"type:varchar(512);index" json:"object_key"`
+	MimeType    string `gorm:"type:varchar(128)" json:"mime_type"`
+	Size        int64  `gorm:"bigint" json:"size"`
+	SHA256      string `gorm:"type:varchar(64);index" json:"sha256"`
+	SourceType  string `gorm:"type:varchar(32);index" json:"source_type"`
+	SourceURL   string `gorm:"type:text" json:"-"`
+	Status      string `gorm:"type:varchar(32);not null;default:'pending';index" json:"status"`
+	Error       string `gorm:"type:text" json:"error"`
+	CreatedAt   int64  `gorm:"bigint;index" json:"created_at"`
+	UpdatedAt   int64  `gorm:"bigint" json:"updated_at"`
+}
+
+type CustomFileTransferJob struct {
+	ID          int    `gorm:"primaryKey" json:"id"`
+	TaskID      string `gorm:"type:varchar(191);index" json:"task_id"`
+	AssetID     int    `gorm:"index" json:"asset_id"`
+	Operation   string `gorm:"type:varchar(32);not null;default:'persist_task_output'" json:"operation"`
+	Status      string `gorm:"type:varchar(32);not null;default:'pending';index" json:"status"`
+	Attempts    int    `gorm:"not null;default:0" json:"attempts"`
+	MaxAttempts int    `gorm:"not null;default:3" json:"max_attempts"`
+	NextRetryAt int64  `gorm:"bigint;index" json:"next_retry_at"`
+	LastError   string `gorm:"type:text" json:"last_error"`
+	CreatedAt   int64  `gorm:"bigint;index" json:"created_at"`
+	UpdatedAt   int64  `gorm:"bigint" json:"updated_at"`
+}
+
 // Migrate creates and updates custom tables. It is called from the upstream
 // migration path under the existing single-master migration lock.
 func Migrate(db *gorm.DB) error {
 	if db == nil {
 		return nil
 	}
-	return db.AutoMigrate(&CustomSetting{}, &CustomErrorRule{}, &CustomTaskFailure{})
+	return db.AutoMigrate(
+		&CustomSetting{},
+		&CustomErrorRule{},
+		&CustomTaskFailure{},
+		&CustomStorageBackend{},
+		&CustomStorageRoute{},
+		&CustomFileAsset{},
+		&CustomFileTransferJob{},
+	)
 }

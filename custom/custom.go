@@ -1,11 +1,13 @@
 package custom
 
 import (
+	customfilestore "github.com/QuantumNous/new-api/custom/filestore"
 	customhttp "github.com/QuantumNous/new-api/custom/httpapi"
 	customrouting "github.com/QuantumNous/new-api/custom/routing"
 	customsettings "github.com/QuantumNous/new-api/custom/settings"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
 )
 
@@ -13,6 +15,9 @@ import (
 func Init() {
 	model.ChannelHealthFilter = customrouting.IsHealthy
 	customsettings.Invalidate()
+	service.SetTaskArtifactStore(customfilestore.NewArtifactStore())
+	service.TaskOutputPersistHook = customfilestore.ScheduleTerminalTask
+	service.RequestBodyRewriteHook = customfilestore.RewriteRequestBody
 }
 
 // InitRoutes registers the additive /api/custom management surface. It is
@@ -36,5 +41,21 @@ func InitRoutes(router *gin.Engine) {
 		group.GET("/task-failures", customhttp.ListTaskFailures)
 		group.GET("/task-failures/stats", customhttp.GetFailureStats)
 		group.GET("/routing/health", customhttp.GetRoutingHealth)
+		group.GET("/monitor/overview", customhttp.GetMonitorOverview)
+
+		group.GET("/storage/backends", customhttp.ListStorageBackends)
+		group.POST("/storage/backends", customhttp.SaveStorageBackend)
+		group.DELETE("/storage/backends/:id", customhttp.DeleteStorageBackend)
+		group.POST("/storage/backends/:id/test", customhttp.TestStorageBackend)
+		group.GET("/storage/routes", customhttp.ListStorageRoutes)
+		group.POST("/storage/routes", customhttp.SaveStorageRoute)
+		group.DELETE("/storage/routes/:id", customhttp.DeleteStorageRoute)
+		group.GET("/storage/assets", customhttp.ListFileAssets)
+		group.GET("/storage/assets/:id/url", customhttp.GetFileAssetURL)
+		group.DELETE("/storage/assets/:id", customhttp.DeleteFileAsset)
+		group.GET("/storage/jobs", customhttp.ListTransferJobs)
+		group.POST("/storage/jobs/:id/retry", customhttp.RetryTransferJob)
+		group.GET("/storage/stats", customhttp.GetStorageStats)
 	}
+	router.GET("/assets/:id", customhttp.ServePublicAsset)
 }

@@ -84,6 +84,13 @@ func VideoProxy(c *gin.Context) {
 			fmt.Sprintf("Task is not completed yet, current status: %s", task.Status))
 		return
 	}
+	if artifactStore := service.GetTaskArtifactStore(); artifactStore.Enabled() {
+		if ref, resolveErr := artifactStore.Resolve(task, "video"); resolveErr == nil && ref != nil {
+			if serveErr := artifactStore.Serve(c, task, ref); serveErr == nil {
+				return
+			}
+		}
+	}
 
 	var descriptor *relaychannel.TaskContentRequest
 	if taskHasPluginExecution(task) {
@@ -92,6 +99,13 @@ func VideoProxy(c *gin.Context) {
 			for _, artifact := range artifacts {
 				if artifact.Type != "video" {
 					continue
+				}
+				if artifactStore := service.GetTaskArtifactStore(); artifactStore.Enabled() {
+					if ref, resolveErr := artifactStore.Resolve(task, artifact.Key); resolveErr == nil && ref != nil {
+						if serveErr := artifactStore.Serve(c, task, ref); serveErr == nil {
+							return
+						}
+					}
 				}
 				adaptor, adaptorErr := initTaskArtifactAdaptor(task)
 				if adaptorErr == nil {

@@ -432,6 +432,56 @@ Authorization: Bearer <root token>
 - **多节点**：修改渠道后通过同步主题/Redis 传播到所有节点；无 Redis 时按 `SYNC_FREQUENCY` 轮询。
 - 渠道密钥属于敏感信息，查看原 key 需要 root 权限与安全验证；不要明文写入日志或工单。
 
+### 7.3 多渠道 API Key 备份与自动切换
+
+#### 同一渠道配置多个 Key（轮询 / 随机）
+
+1. 进入 **控制台 → 渠道**，点击「添加渠道」。
+2. 将「API Key 模式」选择为 **同一渠道多个 Key（备份/轮询）**。
+3. 在「API Key 列表」中每行填写一个 Key，例如：
+
+```text
+sk-key-1
+sk-key-2
+sk-key-3
+```
+
+4. 选择 Key 选择方式：
+   - **轮询**：按请求顺序轮流使用。
+   - **随机**：每次请求随机选择一个可用 Key。
+5. 保持「Key 失败时自动禁用」开启，保存渠道。
+
+多个 Key 保存在同一个渠道中，请求时通过 `GetNextEnabledKey` 选出一个启用的 Key；被禁用或耗尽的 Key 会被跳过。表格中会显示「多 Key」标记，渠道操作菜单中可以打开「管理多 Key」查看每个 Key 的状态、禁用原因和禁用时间。
+
+#### 单个 Key 余额耗尽后的自动切换
+
+自动切换依赖两个开关：
+
+1. 渠道自身的 **Key 失败时自动禁用**（`auto_ban=1`）保持开启。
+2. 在 **设置 → 请求策略 → 渠道健康** 中开启 **失败时自动禁用**（`AutomaticDisableChannelEnabled=true`）。
+
+当某个 Key 的请求返回错误时，只要满足以下任一条件，网关会只禁用该 Key，而不是禁用整个渠道：
+
+- HTTP 状态码命中「自动禁用状态码」（默认 `401`，可按需增加 `402,403` 等）。
+- 错误文本命中「失败关键词」（不区分大小写，按包含匹配）。
+
+默认关键词包含 `Your credit balance is too low`、`You exceeded your current quota` 等。不同供应商的余额不足文案可能不同，建议把实际报错文案加入失败关键词，例如：
+
+```text
+insufficient_quota
+insufficient balance
+余额不足
+额度不足
+积分不足
+```
+
+配置后下一次请求会继续使用同一渠道中其他仍启用的 Key；如果所有 Key 都被禁用，渠道会自动变为禁用状态。充值后可在「管理多 Key」中重新启用对应 Key。
+
+> 说明：
+> - 普通内置渠道的多 Key 模式不提供逐 Key 余额查询；余额耗尽切换是基于实际请求失败的自动禁用。任务插件渠道如果提供余额查询钩子，批量余额检查会逐个 Key 查询并自动禁用余额为 0 的 Key。
+> - 管理接口：`POST /api/channel/multi_key/manage`，支持 `get_key_status`、`enable_key`、`disable_key`、`delete_key`、`enable_all_keys`、`disable_all_keys`、`delete_disabled_keys`。
+> - 已创建的单 Key 渠道不能在原渠道上直接切换为多 Key 模式；请新建多 Key 渠道并在确认可用后停用旧渠道。
+
 ---
 
 ## 8. 模型与定价配置

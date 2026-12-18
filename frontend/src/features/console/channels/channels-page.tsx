@@ -1,6 +1,6 @@
 'use client'
 
-import { Activity, CirclePlus, Loader2, MoreHorizontal, Play, Radio, RefreshCw, Trash2 } from 'lucide-react'
+import { Activity, CirclePlus, KeyRound, Loader2, MoreHorizontal, Play, Radio, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -23,12 +23,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Input, Label } from '@/components/ui/input'
+import { Input, Label, Textarea } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, ApiError } from '@/lib/api'
 import { useI18n } from '@/i18n/provider'
 import { useRemote } from '@/lib/use-remote'
 import { useAuthStore } from '@/stores/auth'
+
+import { MultiKeyManager } from './multi-key-manager'
 
 type Channel = {
   id: number
@@ -42,6 +52,13 @@ type Channel = {
   status: number
   balance?: number
   used_quota?: number
+  auto_ban?: number
+  channel_info?: {
+    is_multi_key?: boolean
+    multi_key_size?: number
+    multi_key_mode?: string
+    multi_key_status_list?: Record<string, number>
+  }
 }
 
 type PageResponse = {
@@ -60,7 +77,22 @@ const sampleChannels: Channel[] = [
 
 const emptyPage: PageResponse = { items: [], total: 0, page: 1, page_size: 100 }
 
-const emptyForm = {
+type FormState = {
+  name: string
+  type: string
+  baseUrl: string
+  key: string
+  models: string
+  group: string
+  priority: string
+  weight: string
+  keyMode: 'single' | 'multi_to_single'
+  multiKeyMode: 'polling' | 'random'
+  keyEditMode: 'append' | 'overwrite'
+  autoBan: boolean
+}
+
+const emptyForm: FormState = {
   name: '',
   type: '1',
   baseUrl: '',
@@ -69,6 +101,10 @@ const emptyForm = {
   group: 'default',
   priority: '10',
   weight: '50',
+  keyMode: 'single',
+  multiKeyMode: 'polling',
+  keyEditMode: 'append',
+  autoBan: true,
 }
 
 export function ChannelsPage() {
@@ -85,7 +121,8 @@ export function ChannelsPage() {
   const [busy, setBusy] = useState(false)
   const [testing, setTesting] = useState<number | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Channel | null>(null)
-  const [form, setForm] = useState(emptyForm)
+  const [keyManagerTarget, setKeyManagerTarget] = useState<Channel | null>(null)
+  const [form, setForm] = useState<FormState>(emptyForm)
 
   function openCreate() {
     setEditing(null)
@@ -104,12 +141,26 @@ export function ChannelsPage() {
       group: channel.group ?? 'default',
       priority: String(channel.priority ?? 10),
       weight: String(channel.weight ?? 50),
+      keyMode: channel.channel_info?.is_multi_key ? 'multi_to_single' : 'single',
+      multiKeyMode: channel.channel_info?.multi_key_mode === 'random' ? 'random' : 'polling',
+      keyEditMode: 'append',
+      autoBan: channel.auto_ban !== 0,
     })
     setOpen(true)
   }
 
   async function saveChannel(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const keyText = form.key.trim()
+    const isMultiKey = form.keyMode === 'multi_to_single'
+    if (!editing && !keyText) {
+      toast.error(
+        isMultiKey
+          ? t('console.channels.multiKeys.required')
+          : t('console.channels.keyRequired')
+      )
+      return
+    }
     setBusy(true)
     try {
       const payload: Record<string, unknown> = {
@@ -120,10 +171,21 @@ export function ChannelsPage() {
         group: form.group,
         priority: Number(form.priority) || 10,
         weight: Number(form.weight) || 50,
+        auto_ban: form.autoBan ? 1 : 0,
       }
-      if (form.key.trim()) payload.key = form.key.trim()
+      if (keyText) payload.key = keyText
       if (editing) {
+        if (editing.channel_info?.is_multi_key) {
+          payload.multi_key_mode = form.multiKeyMode
+          if (keyText) payload.key_mode = form.keyEditMode
+        }
         await api.put('/api/channel/', { ...payload, id: editing.id })
+      } else if (isMultiKey) {
+        await api.post('/api/channel/', {
+          mode: 'multi_to_single',
+          multi_key_mode: form.multiKeyMode,
+          channel: { ...payload, status: 1 },
+        })
       } else {
         await api.post('/api/channel/', {
           mode: 'single',
@@ -266,7 +328,15 @@ export function ChannelsPage() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant='outline'>type {channel.type}</Badge>
+                    <div className='flex flex-wrap gap-1'>
+                      <Badge variant='outline'>type {channel.type}</Badge>
+                      {channel.channel_info?.is_multi_key ? (
+                        <Badge variant='accent'>
+                          {t('console.channels.multiKeySize')}{' '}
+                          {channel.channel_info.multi_key_size ?? ''}
+                        </Badge>
+                      ) : null}
+                    </div>
                   </TableCell>
                   <TableCell className='hidden max-w-[260px] truncate text-[10px] text-muted lg:table-cell'>
                     {channel.models}
@@ -292,6 +362,12 @@ export function ChannelsPage() {
                           {t('console.channels.test')}
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => openEdit(channel)}>{t('common.edit')}</DropdownMenuItem>
+                        {channel.channel_info?.is_multi_key ? (
+                          <DropdownMenuItem onSelect={() => setKeyManagerTarget(channel)}>
+                            <KeyRound />
+                            {t('console.channels.manageKeys')}
+                          </DropdownMenuItem>
+                        ) : null}
                         <DropdownMenuItem onSelect={() => refreshBalance(channel)}>
                           <RefreshCw />
                           {t('console.channels.refreshBalance')}
@@ -319,12 +395,12 @@ export function ChannelsPage() {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className='max-w-2xl'>
           <DialogHeader>
             <DialogTitle>{editing ? t('console.channels.edit') : t('console.channels.add')}</DialogTitle>
             <DialogDescription>{t('console.channels.formHint')}</DialogDescription>
           </DialogHeader>
-          <form onSubmit={saveChannel} className='space-y-3'>
+          <form onSubmit={saveChannel} className='max-h-[68vh] space-y-3 overflow-y-auto pr-1'>
             <div>
               <Label htmlFor='channel-name'>{t('common.name')}</Label>
               <Input id='channel-name' value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required />
@@ -351,17 +427,115 @@ export function ChannelsPage() {
               <Label htmlFor='channel-url'>{t('console.channels.baseUrl')}</Label>
               <Input id='channel-url' value={form.baseUrl} onChange={(event) => setForm({ ...form, baseUrl: event.target.value })} placeholder='https://api.provider.com' required />
             </div>
-            <div>
-              <Label htmlFor='channel-key'>{t('console.channels.key')}</Label>
-              <Input
-                id='channel-key'
-                type='password'
-                value={form.key}
-                onChange={(event) => setForm({ ...form, key: event.target.value })}
-                placeholder={editing ? t('console.channels.keepKey') : 'sk-…'}
-                required={!editing}
+            {!editing ? (
+              <div>
+                <Label htmlFor='channel-key-mode'>{t('console.channels.keyMode')}</Label>
+                <Select
+                  value={form.keyMode}
+                  onValueChange={(value) =>
+                    setForm({ ...form, keyMode: value as FormState['keyMode'] })
+                  }
+                >
+                  <SelectTrigger id='channel-key-mode'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='single'>{t('console.channels.keyMode.single')}</SelectItem>
+                    <SelectItem value='multi_to_single'>{t('console.channels.keyMode.multi')}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className='mt-1 text-[10.5px] leading-5 text-muted'>
+                  {t('console.channels.keyModeHint')}
+                </p>
+              </div>
+            ) : null}
+            {form.keyMode === 'multi_to_single' ? (
+              <>
+                <div className='grid gap-3 sm:grid-cols-2'>
+                  <div>
+                    <Label htmlFor='channel-multi-key-mode'>{t('console.channels.multiKeyType')}</Label>
+                    <Select
+                      value={form.multiKeyMode}
+                      onValueChange={(value) =>
+                        setForm({ ...form, multiKeyMode: value as FormState['multiKeyMode'] })
+                      }
+                    >
+                      <SelectTrigger id='channel-multi-key-mode'>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='polling'>{t('console.channels.multiKeyPolling')}</SelectItem>
+                        <SelectItem value='random'>{t('console.channels.multiKeyRandom')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {editing ? (
+                    <div>
+                      <Label htmlFor='channel-key-edit-mode'>{t('console.channels.multiKeyEditMode')}</Label>
+                      <Select
+                        value={form.keyEditMode}
+                        onValueChange={(value) =>
+                          setForm({ ...form, keyEditMode: value as FormState['keyEditMode'] })
+                        }
+                      >
+                        <SelectTrigger id='channel-key-edit-mode'>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value='append'>{t('console.channels.keyModeAppend')}</SelectItem>
+                          <SelectItem value='overwrite'>{t('console.channels.keyModeOverwrite')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : null}
+                </div>
+                <div>
+                  <Label htmlFor='channel-keys'>{t('console.channels.keys')}</Label>
+                  <Textarea
+                    id='channel-keys'
+                    value={form.key}
+                    onChange={(event) => setForm({ ...form, key: event.target.value })}
+                    placeholder={
+                      editing && form.keyEditMode === 'append'
+                        ? t('console.channels.appendKeysPlaceholder')
+                        : 'sk-...\nsk-...\nsk-...'
+                    }
+                    className='min-h-28 font-mono text-[11px]'
+                    required={!editing}
+                  />
+                  <p className='mt-1 text-[10.5px] leading-5 text-muted'>
+                    {editing && form.keyEditMode === 'append'
+                      ? t('console.channels.appendKeysHint')
+                      : t('console.channels.keysHint')}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <div>
+                <Label htmlFor='channel-key'>{t('console.channels.key')}</Label>
+                <Input
+                  id='channel-key'
+                  type='password'
+                  value={form.key}
+                  onChange={(event) => setForm({ ...form, key: event.target.value })}
+                  placeholder={editing ? t('console.channels.keepKey') : 'sk-...'}
+                  required={!editing}
+                />
+              </div>
+            )}
+            <label className='flex items-start justify-between gap-4 rounded-sm border border-line bg-canvas/30 px-3 py-2.5'>
+              <span>
+                <span className='block text-[12px] font-medium'>{t('console.channels.autoBan')}</span>
+                <span className='mt-0.5 block text-[10.5px] leading-5 text-muted'>
+                  {t('console.channels.autoBanHint')}
+                </span>
+              </span>
+              <Switch
+                checked={form.autoBan}
+                onCheckedChange={(checked) => setForm({ ...form, autoBan: checked })}
+                aria-label={t('console.channels.autoBan')}
               />
-            </div>
+            </label>
             <div>
               <Label htmlFor='channel-models'>{t('console.channels.models')}</Label>
               <Input id='channel-models' value={form.models} onChange={(event) => setForm({ ...form, models: event.target.value })} placeholder='gpt-5.2, o4' />
@@ -378,6 +552,15 @@ export function ChannelsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <MultiKeyManager
+        channel={keyManagerTarget}
+        open={Boolean(keyManagerTarget)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setKeyManagerTarget(null)
+        }}
+        onChanged={remote.refresh}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

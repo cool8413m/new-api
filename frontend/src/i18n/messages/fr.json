@@ -1444,5 +1444,6 @@
   "console.integration.agents.compatible.description": "Paramètres pour Cursor, Cline, Open WebUI, Dify et autres outils compatibles.",
   "console.integration.agents.curl.title": "cURL",
   "console.integration.agents.curl.description": "Requête rapide pour vérifier la connectivité et les identifiants.",
-  "console.integration.downloadFailed": "Échec du téléchargement. Vérifiez les droits administrateur."
+  "console.integration.downloadFailed": "Échec du téléchargement. Vérifiez les droits administrateur.",
+  "console.channels.balanceUnsupported": "Ce canal amont ne prend pas en charge les requêtes de solde. Vérifiez le type de canal ou l'URL de base."
 }

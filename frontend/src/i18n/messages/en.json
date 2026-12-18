@@ -1884,5 +1884,6 @@
   "console.integration.agents.compatible.description": "Settings for Cursor, Cline, Open WebUI, Dify and other compatible tools.",
   "console.integration.agents.curl.title": "cURL",
   "console.integration.agents.curl.description": "Quick request to verify connectivity and credentials.",
-  "console.integration.downloadFailed": "Download failed. Check administrator permissions."
+  "console.integration.downloadFailed": "Download failed. Check administrator permissions.",
+  "console.channels.balanceUnsupported": "This upstream channel does not support balance queries. Check the channel type or Base URL."
 }

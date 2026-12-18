@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input, Label } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { useI18n } from '@/i18n/provider'
 import { useRemote } from '@/lib/use-remote'
 import { useAuthStore } from '@/stores/auth'
@@ -169,6 +169,15 @@ export function ChannelsPage() {
       toast.success(t('common.success'))
       remote.refresh()
     } catch (caught) {
+      const payload =
+        caught instanceof ApiError
+          ? (caught.payload as { message_key?: string; message_params?: Record<string, unknown> } | undefined)
+          : undefined
+      if (payload?.message_key?.includes('does not support balance queries')) {
+        const status = payload.message_params?.status
+        toast.error(`${t('console.channels.balanceUnsupported')}${status ? ` (HTTP ${status})` : ''}`)
+        return
+      }
       toast.error(caught instanceof Error ? caught.message : t('common.error'))
     }
   }

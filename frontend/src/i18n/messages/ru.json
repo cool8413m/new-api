@@ -1444,5 +1444,6 @@
   "console.integration.agents.compatible.description": "Настройки для Cursor, Cline, Open WebUI, Dify и других клиентов.",
   "console.integration.agents.curl.title": "cURL",
   "console.integration.agents.curl.description": "Быстрая проверка подключения и учётных данных.",
-  "console.integration.downloadFailed": "Ошибка загрузки. Проверьте права администратора."
+  "console.integration.downloadFailed": "Ошибка загрузки. Проверьте права администратора.",
+  "console.channels.balanceUnsupported": "Этот вышестоящий канал не поддерживает запросы баланса. Проверьте тип канала или базовый URL."
 }

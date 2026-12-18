@@ -1444,5 +1444,6 @@
   "console.integration.agents.compatible.description": "Cursor、Cline、Open WebUI、Dify などの設定例です。",
   "console.integration.agents.curl.title": "cURL",
   "console.integration.agents.curl.description": "接続と認証情報を素早く確認します。",
-  "console.integration.downloadFailed": "ダウンロードに失敗しました。管理者権限を確認してください。"
+  "console.integration.downloadFailed": "ダウンロードに失敗しました。管理者権限を確認してください。",
+  "console.channels.balanceUnsupported": "この上流チャネルは残高照会に対応していません。チャネルタイプまたはベース URL を確認してください。"
 }

@@ -170,6 +170,10 @@ func GetResponseBody(method, url string, channel *model.Channel, headers http.He
 		return nil, err
 	}
 	if res.StatusCode != http.StatusOK {
+		_ = res.Body.Close()
+		if res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusMethodNotAllowed {
+			return nil, common.NewMessage("The upstream channel does not support balance queries (HTTP {{status}}). Check the channel type or Base URL.", map[string]any{"status": res.StatusCode})
+		}
 		return nil, fmt.Errorf("status code: %d", res.StatusCode)
 	}
 	body, err := io.ReadAll(res.Body)

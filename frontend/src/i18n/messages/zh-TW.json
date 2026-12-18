@@ -1444,5 +1444,6 @@
   "console.integration.agents.compatible.description": "Cursor、Cline、Open WebUI、Dify 等工具的通用設定。",
   "console.integration.agents.curl.title": "cURL",
   "console.integration.agents.curl.description": "快速驗證連線與憑證。",
-  "console.integration.downloadFailed": "下載失敗，請檢查管理員權限。"
+  "console.integration.downloadFailed": "下載失敗，請檢查管理員權限。",
+  "console.channels.balanceUnsupported": "該上游渠道不支援餘額查詢，請檢查渠道類型或 Base URL。"
 }

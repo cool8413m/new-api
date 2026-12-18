@@ -1444,5 +1444,6 @@
   "console.integration.agents.compatible.description": "Cấu hình cho Cursor, Cline, Open WebUI, Dify và công cụ tương thích khác.",
   "console.integration.agents.curl.title": "cURL",
   "console.integration.agents.curl.description": "Yêu cầu nhanh để kiểm tra kết nối và thông tin xác thực.",
-  "console.integration.downloadFailed": "Tải xuống thất bại. Kiểm tra quyền quản trị viên."
+  "console.integration.downloadFailed": "Tải xuống thất bại. Kiểm tra quyền quản trị viên.",
+  "console.channels.balanceUnsupported": "Kênh thượng nguồn này không hỗ trợ truy vấn số dư. Hãy kiểm tra loại kênh hoặc Base URL."
 }

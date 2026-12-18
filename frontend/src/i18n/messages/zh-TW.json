@@ -1500,5 +1500,6 @@
   "console.modelPricing.error.missingRatio": "至少填寫一個 Token 計費倍率。",
   "console.modelPricing.error.missingExpression": "請輸入計費表達式。",
   "console.modelPricing.error.duplicateModel": "該模型已存在定價，請直接在列表中編輯。",
-  "console.modelPricing.error.pluginIncomplete": "每個外掛覆蓋都需要同時填寫外掛 Key 和表達式。"
+  "console.modelPricing.error.pluginIncomplete": "每個外掛覆蓋都需要同時填寫外掛 Key 和表達式。",
+  "console.chat.sessionNote": "控制台對話直接使用目前登入工作階段和帳戶餘額，無需在此額外建立 API 金鑰。"
 }

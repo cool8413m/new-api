@@ -1500,5 +1500,6 @@
   "console.modelPricing.error.missingRatio": "Nhập ít nhất một hệ số tính giá token.",
   "console.modelPricing.error.missingExpression": "Nhập biểu thức tính phí.",
   "console.modelPricing.error.duplicateModel": "Mô hình này đã có giá. Hãy chỉnh sửa từ danh sách.",
-  "console.modelPricing.error.pluginIncomplete": "Mỗi ghi đè plugin cần cả khóa plugin và biểu thức."
+  "console.modelPricing.error.pluginIncomplete": "Mỗi ghi đè plugin cần cả khóa plugin và biểu thức.",
+  "console.chat.sessionNote": "Trò chuyện trong bảng điều khiển dùng phiên đăng nhập và số dư tài khoản của bạn. Không cần tạo thêm API key tại đây."
 }

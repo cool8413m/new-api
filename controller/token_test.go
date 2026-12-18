@@ -636,6 +636,12 @@ func TestTokenAllowUserQuotaQueryOnCreateAndUpdate(t *testing.T) {
 				}
 				require.NoError(t, common.Unmarshal(response.Data, &returned))
 				assert.Equal(t, tc.want, returned.AllowUserQuotaQuery)
+			} else {
+				var returned tokenResponseItem
+				require.NoError(t, common.Unmarshal(response.Data, &returned))
+				assert.Positive(t, returned.ID)
+				assert.Equal(t, saved.GetMaskedKey(), returned.Key)
+				assert.NotContains(t, recorder.Body.String(), saved.Key)
 			}
 		})
 	}

@@ -1500,5 +1500,6 @@
   "console.modelPricing.error.missingRatio": "Token 課金倍率を少なくとも 1 つ入力してください。",
   "console.modelPricing.error.missingExpression": "課金式を入力してください。",
   "console.modelPricing.error.duplicateModel": "このモデルには既に料金設定があります。一覧から編集してください。",
-  "console.modelPricing.error.pluginIncomplete": "プラグイン上書きにはプラグインキーと式の両方が必要です。"
+  "console.modelPricing.error.pluginIncomplete": "プラグイン上書きにはプラグインキーと式の両方が必要です。",
+  "console.chat.sessionNote": "コンソールのチャットはログイン中のセッションとアカウント残高を使用します。ここで別の API キーを作成する必要はありません。"
 }

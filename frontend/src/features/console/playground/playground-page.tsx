@@ -5,7 +5,6 @@ import {
   Bot,
   CircleStop,
   Eraser,
-  KeyRound,
   Loader2,
   Settings2,
   Sparkles,
@@ -26,14 +25,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { api } from '@/lib/api'
 import { useI18n } from '@/i18n/provider'
 import { useRemote } from '@/lib/use-remote'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
 
 type Message = { id: string; role: 'user' | 'assistant'; content: string; meta?: string }
-type KeyRecord = { id: number; name: string; key: string }
 
 const fallbackModels = ['gpt-5.2', 'claude-opus-4.6', 'gemini-3.1-pro', 'deepseek-v4', 'qwen-3.5-max']
 
@@ -41,9 +38,7 @@ export function PlaygroundPage() {
   const { t } = useI18n()
   const accessToken = useAuthStore((state) => state.accessToken)
   const models = useRemote<string[]>('/api/user/models', fallbackModels)
-  const keys = useRemote<{ items: KeyRecord[] }>('/api/token/?p=1&size=100', { items: [] })
   const [model, setModel] = useState('gpt-5.2')
-  const [keyId, setKeyId] = useState('')
   const [temperature, setTemperature] = useState('0.7')
   const [maxTokens, setMaxTokens] = useState('1024')
   const [system, setSystem] = useState('You are a precise, helpful assistant.')
@@ -54,7 +49,6 @@ export function PlaygroundPage() {
   const endRef = useRef<HTMLDivElement>(null)
 
   const modelOptions = models.data?.length ? models.data : fallbackModels
-  const keyOptions = keys.data?.items ?? []
 
   useEffect(() => {
     if (!modelOptions.includes(model) && modelOptions.length) {
@@ -68,25 +62,6 @@ export function PlaygroundPage() {
   }, [messages])
 
   const canSend = input.trim().length > 0 && !sending
-
-  async function getApiKey(): Promise<string | null> {
-    if (keyId) {
-      try {
-        const result = await api.post<{ key: string }>(`/api/token/${keyId}/key`)
-        return result.key
-      } catch {
-        return null
-      }
-    }
-    const first = keyOptions[0]
-    if (!first) return null
-    try {
-      const result = await api.post<{ key: string }>(`/api/token/${first.id}/key`)
-      return result.key
-    } catch {
-      return null
-    }
-  }
 
   async function send() {
     const content = input.trim()
@@ -112,17 +87,11 @@ export function PlaygroundPage() {
         return
       }
 
-      const key = await getApiKey()
-      if (!key) {
-        updateAssistant(assistantId, 'No API key is available. Create a key first, then select it here.', 'error')
-        return
-      }
-
-      const response = await fetch('/v1/chat/completions', {
+      const response = await fetch('/pg/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${key}`,
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
           model,
@@ -355,27 +324,9 @@ export function PlaygroundPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label>
-                  <span className='inline-flex items-center gap-1.5'>
-                    <KeyRound className='size-3' />
-                    API key
-                  </span>
-                </Label>
-                <Select value={keyId || 'auto'} onValueChange={(value) => setKeyId(value === 'auto' ? '' : value)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='auto'>Auto · first available</SelectItem>
-                    {keyOptions.map((key) => (
-                      <SelectItem key={key.id} value={String(key.id)}>
-                        {key.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <p className='rounded-sm border border-line bg-canvas/30 px-3 py-2.5 text-[10.5px] leading-5 text-muted'>
+                {t('console.chat.sessionNote')}
+              </p>
               <div className='grid grid-cols-2 gap-2'>
                 <div>
                   <Label htmlFor='temperature'>{t('console.playground.temperature')}</Label>

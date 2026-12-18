@@ -1500,5 +1500,6 @@
   "console.modelPricing.error.missingRatio": "Введите хотя бы один коэффициент тарификации токенов.",
   "console.modelPricing.error.missingExpression": "Введите выражение тарификации.",
   "console.modelPricing.error.duplicateModel": "У этой модели уже есть цены. Отредактируйте её в списке.",
-  "console.modelPricing.error.pluginIncomplete": "Для переопределения плагина нужны и ключ плагина, и выражение."
+  "console.modelPricing.error.pluginIncomplete": "Для переопределения плагина нужны и ключ плагина, и выражение.",
+  "console.chat.sessionNote": "Чат в консоли использует вашу активную сессию и баланс аккаунта. Отдельный API-ключ здесь не требуется."
 }

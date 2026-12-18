@@ -1940,5 +1940,6 @@
   "console.modelPricing.error.missingRatio": "至少填写一个 Token 计费倍率。",
   "console.modelPricing.error.missingExpression": "请输入计费表达式。",
   "console.modelPricing.error.duplicateModel": "该模型已存在定价，请直接在列表中编辑。",
-  "console.modelPricing.error.pluginIncomplete": "每个插件覆盖都需要同时填写插件 Key 和表达式。"
+  "console.modelPricing.error.pluginIncomplete": "每个插件覆盖都需要同时填写插件 Key 和表达式。",
+  "console.chat.sessionNote": "控制台对话直接使用当前登录会话和账户余额，无需在此额外创建 API 密钥。"
 }

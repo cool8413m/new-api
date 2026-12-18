@@ -1500,5 +1500,6 @@
   "console.modelPricing.error.missingRatio": "Saisissez au moins un ratio de tarification des tokens.",
   "console.modelPricing.error.missingExpression": "Saisissez une expression de facturation.",
   "console.modelPricing.error.duplicateModel": "Ce modèle a déjà une tarification. Modifiez-la depuis la liste.",
-  "console.modelPricing.error.pluginIncomplete": "Chaque surcharge plugin nécessite une clé de plugin et une expression."
+  "console.modelPricing.error.pluginIncomplete": "Chaque surcharge plugin nécessite une clé de plugin et une expression.",
+  "console.chat.sessionNote": "Le chat de la console utilise votre session connectée et le solde de votre compte. Aucune clé API supplémentaire n'est requise ici."
 }

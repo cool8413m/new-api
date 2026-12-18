@@ -5,7 +5,6 @@ import {
   Bot,
   CircleStop,
   Copy,
-  KeyRound,
   MessageSquare,
   Pencil,
   Plus,
@@ -46,10 +45,8 @@ import { useAuthStore } from '@/stores/auth'
 
 import {
   fallbackModels,
-  resolveChatApiKey,
   streamChatCompletion,
   type ChatRequestMessage,
-  type KeyRecord,
 } from './chat-api'
 import { ChatMessageBubble } from './chat-message'
 import { buildSharePayload, encodeSharePayload } from './chat-share'
@@ -76,17 +73,11 @@ export function ChatPage(props: { locale: Locale }) {
   const models = useRemote<string[]>('/api/user/models', fallbackModels, {
     enabled: !isDemo,
   })
-  const keys = useRemote<{ items: KeyRecord[] }>(
-    '/api/token/?p=1&size=100',
-    { items: [] },
-    { enabled: !isDemo }
-  )
   const [chatState, setChatState] = useState<ChatState>(emptyChatState)
   const [hydrated, setHydrated] = useState(false)
   const [query, setQuery] = useState('')
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
-  const [keyId, setKeyId] = useState('')
   const [renameTarget, setRenameTarget] = useState<ChatConversation | null>(
     null
   )
@@ -102,7 +93,6 @@ export function ChatPage(props: { locale: Locale }) {
     const remote = models.data?.length ? models.data : fallbackModels
     return Array.from(new Set(remote))
   }, [models.data])
-  const keyOptions = keys.data?.items ?? []
   const conversations = useMemo(
     () => sortConversations(chatState.conversations),
     [chatState.conversations]
@@ -377,21 +367,8 @@ export function ChatPage(props: { locale: Locale }) {
         return
       }
 
-      const apiKey = await resolveChatApiKey(
-        keyId,
-        keyOptions,
-        controller.signal
-      )
-      if (!apiKey) {
-        patchAssistant(conversationId, assistantId, {
-          content: t('No API key is available. Create one in API keys first.'),
-          status: 'error',
-        })
-        return
-      }
-
       const finalText = await streamChatCompletion({
-        apiKey,
+        accessToken: accessToken ?? '',
         model: conversationSnapshot.model,
         messages: requestMessages,
         signal: controller.signal,
@@ -721,50 +698,9 @@ export function ChatPage(props: { locale: Locale }) {
                 </Select>
               </div>
 
-              <div>
-                <Label>
-                  <span className='inline-flex items-center gap-1.5'>
-                    <KeyRound className='size-3' />
-                    {t('API key')}
-                  </span>
-                </Label>
-                <Select
-                  value={keyId || 'auto'}
-                  onValueChange={(value) =>
-                    setKeyId(value === 'auto' ? '' : value)
-                  }
-                  disabled={isDemo}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='auto'>
-                      {t('Auto · first available')}
-                    </SelectItem>
-                    {keyOptions.map((key) => (
-                      <SelectItem key={key.id} value={String(key.id)}>
-                        {key.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {isDemo ? (
-                  <p className='mt-1.5 text-[10.5px] leading-5 text-muted'>
-                    {t(
-                      'Preview mode uses a simulated response and never calls the gateway.'
-                    )}
-                  </p>
-                ) : keys.error ? (
-                  <p className='mt-1.5 text-[10.5px] leading-5 text-danger'>
-                    {keys.error}
-                  </p>
-                ) : !keys.loading && keyOptions.length === 0 ? (
-                  <p className='mt-1.5 text-[10.5px] leading-5 text-warning'>
-                    {t('No API keys found. Create one in API keys first.')}
-                  </p>
-                ) : null}
-              </div>
+              <p className='rounded-sm border border-line bg-canvas/30 px-3 py-2.5 text-[10.5px] leading-5 text-muted'>
+                {t('console.chat.sessionNote')}
+              </p>
 
               <div>
                 <Label htmlFor='chat-system-prompt'>

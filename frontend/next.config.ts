@@ -48,6 +48,14 @@ const nextConfig: NextConfig = {
         source: '/v1/:path*',
         destination: `${apiOrigin}/v1/:path*`,
       },
+      {
+        source: '/pg/:path*',
+        destination: `${apiOrigin}/pg/:path*`,
+      },
+      {
+        source: '/v1beta/:path*',
+        destination: `${apiOrigin}/v1beta/:path*`,
+      },
     ]
   },
 }

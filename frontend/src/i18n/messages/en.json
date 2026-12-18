@@ -1940,5 +1940,6 @@
   "console.modelPricing.error.missingRatio": "Enter at least one token pricing ratio.",
   "console.modelPricing.error.missingExpression": "Enter a billing expression.",
   "console.modelPricing.error.duplicateModel": "This model already has pricing. Edit it from the list instead.",
-  "console.modelPricing.error.pluginIncomplete": "Each plugin override needs both a plugin key and an expression."
+  "console.modelPricing.error.pluginIncomplete": "Each plugin override needs both a plugin key and an expression.",
+  "console.chat.sessionNote": "Console chat uses your signed-in session and account balance. No separate API key is required here."
 }

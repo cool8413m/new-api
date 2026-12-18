@@ -36,7 +36,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
+  matcher: ['/((?!api|v1|v1beta|pg|mj|assets|custom|dashboard|_next|_vercel|.*\\..*).*)'],
 }
 
 export const supportedLocales = locales

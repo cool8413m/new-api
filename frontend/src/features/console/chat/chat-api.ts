@@ -1,11 +1,3 @@
-import { api } from '@/lib/api'
-
-export type KeyRecord = {
-  id: number
-  name: string
-  status?: number
-}
-
 export type ChatRequestMessage = {
   role: 'system' | 'user' | 'assistant'
   content: string
@@ -18,34 +10,6 @@ export const fallbackModels = [
   'deepseek-v4',
   'qwen-3.5-max',
 ]
-
-export async function resolveChatApiKey(
-  keyId: string,
-  keys: KeyRecord[],
-  signal?: AbortSignal
-): Promise<string | null> {
-  const selected = keyId
-    ? keys.find((item) => String(item.id) === keyId)
-    : (keys.find((item) => item.status === 1) ?? keys[0])
-
-  let targetId: number | undefined
-  if (selected) {
-    targetId = selected.id
-  } else if (keyId) {
-    const numericId = Number(keyId)
-    if (Number.isFinite(numericId) && numericId > 0) targetId = numericId
-  }
-  if (!targetId) return null
-
-  const result = await api.post<{ key: string }>(
-    `/api/token/${targetId}/key`,
-    undefined,
-    { signal }
-  )
-  const key = result?.key?.trim()
-  if (!key) return null
-  return key.startsWith('sk-') ? key : `sk-${key}`
-}
 
 function extractErrorText(
   raw: string,
@@ -95,7 +59,7 @@ function extractCompletionContent(raw: string): string {
 }
 
 type StreamParams = {
-  apiKey: string
+  accessToken: string
   model: string
   messages: ChatRequestMessage[]
   signal: AbortSignal
@@ -106,11 +70,11 @@ type StreamParams = {
 export async function streamChatCompletion(
   params: StreamParams
 ): Promise<string> {
-  const response = await fetch('/v1/chat/completions', {
+  const response = await fetch('/pg/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${params.apiKey}`,
+      Authorization: `Bearer ${params.accessToken}`,
     },
     body: JSON.stringify({
       model: params.model,

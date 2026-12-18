@@ -153,7 +153,9 @@ export function ChannelsPage() {
     event.preventDefault()
     const keyText = form.key.trim()
     const isMultiKey = form.keyMode === 'multi_to_single'
-    if (!editing && !keyText) {
+    const wasMultiKey = editing?.channel_info?.is_multi_key === true
+    const needsKey = !editing || (!wasMultiKey && isMultiKey) || (wasMultiKey && !isMultiKey)
+    if (needsKey && !keyText) {
       toast.error(
         isMultiKey
           ? t('console.channels.multiKeys.required')
@@ -175,7 +177,8 @@ export function ChannelsPage() {
       }
       if (keyText) payload.key = keyText
       if (editing) {
-        if (editing.channel_info?.is_multi_key) {
+        payload.channel_info = { is_multi_key: isMultiKey }
+        if (isMultiKey) {
           payload.multi_key_mode = form.multiKeyMode
           if (keyText) payload.key_mode = form.keyEditMode
         }
@@ -427,28 +430,26 @@ export function ChannelsPage() {
               <Label htmlFor='channel-url'>{t('console.channels.baseUrl')}</Label>
               <Input id='channel-url' value={form.baseUrl} onChange={(event) => setForm({ ...form, baseUrl: event.target.value })} placeholder='https://api.provider.com' required />
             </div>
-            {!editing ? (
-              <div>
-                <Label htmlFor='channel-key-mode'>{t('console.channels.keyMode')}</Label>
-                <Select
-                  value={form.keyMode}
-                  onValueChange={(value) =>
-                    setForm({ ...form, keyMode: value as FormState['keyMode'] })
-                  }
-                >
-                  <SelectTrigger id='channel-key-mode'>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='single'>{t('console.channels.keyMode.single')}</SelectItem>
-                    <SelectItem value='multi_to_single'>{t('console.channels.keyMode.multi')}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className='mt-1 text-[10.5px] leading-5 text-muted'>
-                  {t('console.channels.keyModeHint')}
-                </p>
-              </div>
-            ) : null}
+            <div>
+              <Label htmlFor='channel-key-mode'>{t('console.channels.keyMode')}</Label>
+              <Select
+                value={form.keyMode}
+                onValueChange={(value) =>
+                  setForm({ ...form, keyMode: value as FormState['keyMode'] })
+                }
+              >
+                <SelectTrigger id='channel-key-mode'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='single'>{t('console.channels.keyMode.single')}</SelectItem>
+                  <SelectItem value='multi_to_single'>{t('console.channels.keyMode.multi')}</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className='mt-1 text-[10.5px] leading-5 text-muted'>
+                {t('console.channels.keyModeHint')}
+              </p>
+            </div>
             {form.keyMode === 'multi_to_single' ? (
               <>
                 <div className='grid gap-3 sm:grid-cols-2'>
@@ -501,7 +502,7 @@ export function ChannelsPage() {
                         : 'sk-...\nsk-...\nsk-...'
                     }
                     className='min-h-28 font-mono text-[11px]'
-                    required={!editing}
+                    required={!editing || !editing.channel_info?.is_multi_key}
                   />
                   <p className='mt-1 text-[10.5px] leading-5 text-muted'>
                     {editing && form.keyEditMode === 'append'
@@ -519,7 +520,7 @@ export function ChannelsPage() {
                   value={form.key}
                   onChange={(event) => setForm({ ...form, key: event.target.value })}
                   placeholder={editing ? t('console.channels.keepKey') : 'sk-...'}
-                  required={!editing}
+                  required={!editing || (editing.channel_info?.is_multi_key === true && form.keyMode === 'single')}
                 />
               </div>
             )}

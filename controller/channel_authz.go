@@ -33,6 +33,15 @@ func channelHasSensitiveChanges(channel *PatchChannel, origin *model.Channel, re
 	if _, ok := requestData["key_mode"]; ok && channel.KeyMode != nil {
 		return true
 	}
+	if rawInfo, ok := requestData["channel_info"]; ok {
+		if infoMap, ok := rawInfo.(map[string]any); ok {
+			if rawMulti, exists := infoMap["is_multi_key"]; exists {
+				if multi, ok := rawMulti.(bool); ok && multi != origin.ChannelInfo.IsMultiKey {
+					return true
+				}
+			}
+		}
+	}
 	// Fail closed: any field present in the request that is neither a known
 	// sensitive field (gated above) nor an explicitly classified non-sensitive
 	// field must be treated as sensitive. This keeps a newly added channel field

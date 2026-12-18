@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -127,4 +128,60 @@ func TestMultiKeyEnableRestoresOnlyExhaustedChannels(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestUpdateChannelSwitchesSingleAndMultiKeyModes(t *testing.T) {
+	rootID := setupChannelCreateTest(t)
+	channel := &model.Channel{Name: "switch-multi-key", Type: 1, Key: "sk-one", Models: "test-model", Group: "default"}
+	require.NoError(t, model.DB.Create(channel).Error)
+
+	update := func(payload map[string]any) {
+		t.Helper()
+		record, recorder := newAuthenticatedContext(t, http.MethodPut, "/api/channel/", payload, rootID)
+		record.Set("role", common.RoleRootUser)
+		UpdateChannel(record)
+		var response struct {
+			Success bool   `json:"success"`
+			Message string `json:"message"`
+		}
+		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+		require.True(t, response.Success, response.Message)
+	}
+
+	base := map[string]any{
+		"id": channel.Id, "name": channel.Name, "type": 1, "base_url": "https://api.example.com",
+		"models": "test-model", "group": "default", "priority": 10, "weight": 50, "auto_ban": 1,
+	}
+	toMulti := map[string]any{}
+	for key, value := range base {
+		toMulti[key] = value
+	}
+	toMulti["key"] = "sk-two\nsk-three"
+	toMulti["key_mode"] = "append"
+	toMulti["multi_key_mode"] = "polling"
+	toMulti["channel_info"] = map[string]any{"is_multi_key": true}
+	update(toMulti)
+
+	loaded, err := model.GetChannelById(channel.Id, true)
+	require.NoError(t, err)
+	assert.True(t, loaded.ChannelInfo.IsMultiKey)
+	assert.Equal(t, constant.MultiKeyModePolling, loaded.ChannelInfo.MultiKeyMode)
+	assert.Equal(t, 3, loaded.ChannelInfo.MultiKeySize)
+	assert.Equal(t, []string{"sk-one", "sk-two", "sk-three"}, loaded.GetKeys())
+	assert.Empty(t, loaded.ChannelInfo.MultiKeyStatusList)
+
+	toSingle := map[string]any{}
+	for key, value := range base {
+		toSingle[key] = value
+	}
+	toSingle["key"] = "sk-single-final"
+	toSingle["channel_info"] = map[string]any{"is_multi_key": false}
+	update(toSingle)
+
+	loaded, err = model.GetChannelById(channel.Id, true)
+	require.NoError(t, err)
+	assert.False(t, loaded.ChannelInfo.IsMultiKey)
+	assert.Equal(t, 0, loaded.ChannelInfo.MultiKeySize)
+	assert.Equal(t, "", string(loaded.ChannelInfo.MultiKeyMode))
+	assert.Equal(t, "sk-single-final", loaded.Key)
 }

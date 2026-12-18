@@ -1281,8 +1281,48 @@ func UpdateChannel(c *gin.Context) {
 		return
 	}
 
+	// Allow switching between single-key and multi-key modes on edit. Only the
+	// is_multi_key flag is taken from the request; all runtime key state comes
+	// from the stored row. The flag is read from the raw payload so an omitted
+	// channel_info keeps the stored mode.
+	requestedMultiKey := originChannel.ChannelInfo.IsMultiKey
+	if rawInfo, ok := requestData["channel_info"]; ok {
+		if infoMap, ok := rawInfo.(map[string]any); ok {
+			if rawMulti, exists := infoMap["is_multi_key"]; exists {
+				if value, ok := rawMulti.(bool); ok {
+					requestedMultiKey = value
+				}
+			}
+		}
+	}
+	multiKeyMode := originChannel.ChannelInfo.MultiKeyMode
+	if channel.MultiKeyMode != nil && *channel.MultiKeyMode != "" {
+		requested := constant.MultiKeyMode(*channel.MultiKeyMode)
+		if requested != constant.MultiKeyModeRandom && requested != constant.MultiKeyModePolling {
+			common.ApiErrorMsg(c, "invalid multi-key mode")
+			return
+		}
+		multiKeyMode = requested
+	}
+	if requestedMultiKey && multiKeyMode == "" {
+		multiKeyMode = constant.MultiKeyModePolling
+	}
 	// Always copy the original ChannelInfo so that fields like IsMultiKey and MultiKeySize are retained.
 	channel.ChannelInfo = originChannel.ChannelInfo
+	if requestedMultiKey != originChannel.ChannelInfo.IsMultiKey {
+		if requestedMultiKey {
+			channel.ChannelInfo = model.ChannelInfo{
+				IsMultiKey:         true,
+				MultiKeyMode:       multiKeyMode,
+				MultiKeySize:       0,
+				MultiKeyStatusList: map[int]int{},
+			}
+		} else {
+			channel.ChannelInfo = model.ChannelInfo{}
+		}
+	} else if requestedMultiKey {
+		channel.ChannelInfo.MultiKeyMode = multiKeyMode
+	}
 
 	if channelHasSensitiveChanges(&channel, originChannel, requestData) &&
 		!authz.Can(c.GetInt("id"), c.GetInt("role"), authz.ChannelSensitiveWrite) {
@@ -1290,16 +1330,11 @@ func UpdateChannel(c *gin.Context) {
 		return
 	}
 
-	// If the request explicitly specifies a new MultiKeyMode, apply it on top of the original info.
-	if channel.MultiKeyMode != nil && *channel.MultiKeyMode != "" {
-		channel.ChannelInfo.MultiKeyMode = constant.MultiKeyMode(*channel.MultiKeyMode)
-	}
-
 	// nextKey is the key the edit sets on a stored key: a submitted key replaces
 	// it, and an empty one keeps it.
 	nextKey := func(stored string) (string, error) { return channel.Key, nil }
 	// 处理多key模式下的密钥追加/覆盖逻辑
-	if channel.KeyMode != nil && *channel.KeyMode == "append" && channel.ChannelInfo.IsMultiKey {
+	if channel.KeyMode != nil && *channel.KeyMode == "append" && requestedMultiKey {
 		// 追加模式：将新密钥添加到现有密钥列表
 		nextKey = func(stored string) (string, error) {
 			if stored == "" {
@@ -1377,6 +1412,14 @@ func UpdateChannel(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	if requestedMultiKey && strings.TrimSpace(requestedKey) == "" {
+		common.ApiErrorMsg(c, "At least one API key is required for multi-key mode")
+		return
+	}
+	if !requestedMultiKey && originChannel.ChannelInfo.IsMultiKey && strings.TrimSpace(requestedKey) == "" {
+		common.ApiErrorMsg(c, "Enter an API key when switching to single-key mode")
+		return
+	}
 	// An edit that leaves the key as it read it writes no key, so it cannot put
 	// back a credential a refresh replaced meanwhile.
 	keyChanged := requestedKey != "" && requestedKey != originChannel.Key
@@ -1441,10 +1484,25 @@ func UpdateChannel(c *gin.Context) {
 		}
 		keyAfter = stored.Key
 	}
+	targetChannelInfo := channel.ChannelInfo
 	err = channel.Update()
 	if err != nil {
 		common.ApiError(c, err)
 		return
+	}
+	// GORM's struct Updates skips a zero ChannelInfo, so explicitly persist the
+	// value when switching modes. For single -> multi, channel.Update has already
+	// recalculated MultiKeySize; for multi -> single, persist the cleared value.
+	if requestedMultiKey != originChannel.ChannelInfo.IsMultiKey {
+		channelInfo := channel.ChannelInfo
+		if !requestedMultiKey {
+			channelInfo = targetChannelInfo
+		}
+		if updateErr := model.DB.Model(&model.Channel{}).Where("id = ?", channel.Id).Update("channel_info", channelInfo).Error; updateErr != nil {
+			common.ApiError(c, updateErr)
+			return
+		}
+		channel.ChannelInfo = channelInfo
 	}
 	model.InitChannelCache()
 	if proxyChanged {

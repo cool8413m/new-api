@@ -125,7 +125,10 @@ export function ChannelsPage() {
       if (editing) {
         await api.put('/api/channel/', { ...payload, id: editing.id })
       } else {
-        await api.post('/api/channel/', { ...payload, status: 1 })
+        await api.post('/api/channel/', {
+          mode: 'single',
+          channel: { ...payload, status: 1 },
+        })
       }
       toast.success(t('common.success'))
       setOpen(false)

@@ -447,25 +447,41 @@ Authorization: Bearer <root token>
 
 ### 8.2 模型定价
 
-在 **设置 → 模型** 和 **设置 → 模型定价**：
+入口：
 
-常用计费参数：
+- **控制台 → 模型** 右上角「模型定价」按钮
+- **控制台 → 设置 → 模型定价**
 
-| 参数 | 含义 |
-| --- | --- |
-| `ModelRatio` | 模型输入倍率 |
-| `CompletionRatio` | 输出补全倍率 |
-| `CacheRatio` | 缓存读取倍率 |
-| `CreateCacheRatio` | 缓存写入倍率 |
-| `ImageRatio` / `AudioRatio` / `AudioCompletionRatio` | 多模态计费倍率 |
-| `ModelPrice` | 固定按次价格模型 |
-| `billing_setting.billing_mode` | 按量 / 按次等计费模式 |
-| `billing_setting.billing_expr` | 阶梯/动态计费表达式 |
-| `billing_setting.plugin_billing_expr` | 插件计费表达式 |
-| `group_ratio_setting` 相关 | 分组倍率 |
-| `topup_group_ratio` | 充值分组倍率 |
+模型定价面板已改为表单操作，无需手写 JSON：
 
-- 模型定价面板支持按模型编辑 JSON 并带版本号检测并发修改。
+1. 点击「添加模型定价」，填写模型名称（需与渠道配置中的模型名或映射后的模型名一致）。
+2. 选择计费方式并填写字段：
+   - **按 Token（倍率）**：填写输入倍率 `ModelRatio`、输出倍率 `CompletionRatio`，以及可选的缓存/图片/音频倍率。
+     - 默认额度单位（`quota_per_unit=500000`）下，输入倍率 `1` = 输入 `$2 / 1M tokens`。
+     - 输出价格 = 输入价格 × 输出倍率。
+     - 留空表示继承系统默认值，显式填写 `0` 表示免费。
+   - **按次固定价格**：填写 `ModelPrice`（美元/次），每次请求按固定价格计费，不按 Token 用量计算。
+   - **阶梯 / 用量表达式（高级）**：填写 `billing_expr`，例如 `tier("base", p * 2 + c * 8)` 表示输入 `$2 / 1M tokens`、输出 `$8 / 1M tokens`。任务插件可在「插件独立计费」中按插件 Key 设置独立表达式。
+3. 在「价格预览」中核对估算的输入/输出价格；最终扣费还会叠加用户分组倍率和客户折扣。
+4. 点击保存后服务端会校验数字非负、表达式语法、插件兼容性和模型定价模式，并使用版本号防止覆盖其他管理员的并发修改。
+5. 如需撤销自定义价格，编辑该模型并点击「恢复默认」。没有默认值的模型恢复后可能变为未定价。
+
+字段对照：
+
+| 表单字段 | 底层参数 | 含义 |
+| --- | --- | --- |
+| 按次价格 | `ModelPrice` | 固定按次价格（USD/次） |
+| 输入倍率 | `ModelRatio` | 模型输入 Token 倍率 |
+| 输出倍率 | `CompletionRatio` | 输出价格相对输入价格的倍率 |
+| 缓存读取倍率 | `CacheRatio` | 缓存命中输入 Token 的倍率 |
+| 缓存写入倍率 | `CreateCacheRatio` | 创建缓存条目的倍率 |
+| 图片 Token 倍率 | `ImageRatio` | 图片 Token 计费倍率 |
+| 音频输入 / 输出倍率 | `AudioRatio` / `AudioCompletionRatio` | 音频 Token 计费倍率 |
+| 计费方式 | `billing_setting.billing_mode` | 由表单自动选择 `ratio` 或 `tiered_expr` |
+| 计费表达式 | `billing_setting.billing_expr` | 阶梯/动态计费表达式 |
+| 插件独立计费 | `billing_setting.plugin_billing_expr` | 任务插件独立计费表达式 |
+| 分组倍率 / 充值分组倍率 | `group_ratio_setting` / `topup_group_ratio` | 在「设置 → 计费」维护 |
+
 - 分组倍率决定不同用户组的最终价格；修改前确认用户分组配置。
 - 修改定价后请用测试令牌发起一笔小额请求，核对用量日志和扣费。
 

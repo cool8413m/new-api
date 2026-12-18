@@ -9,7 +9,9 @@ import {
   Plus,
   RefreshCw,
   Search,
+  SlidersHorizontal,
 } from 'lucide-react'
+import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -41,6 +43,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { localePath } from '@/i18n/config'
 import { useI18n } from '@/i18n/provider'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/utils'
@@ -185,6 +188,12 @@ export function ModelsPage() {
         description={t('console.models.subtitle')}
         actions={
           <>
+            <Button asChild variant='outline' size='sm'>
+              <Link href={localePath(locale, '/console/settings?section=model-pricing')}>
+                <SlidersHorizontal className='size-3.5' />
+                {t('console.modelPricing.open')}
+              </Link>
+            </Button>
             <Button variant='outline' size='sm' onClick={remote.refresh} disabled={remote.loading}>
               <RefreshCw className={remote.loading ? 'size-3.5 animate-spin' : 'size-3.5'} />
               {t('common.refresh')}

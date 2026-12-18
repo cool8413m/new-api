@@ -336,20 +336,9 @@ export const settingsSections: SettingsSection[] = [
     groups: [
       {
         id: 'pricing',
-        label: 'Model pricing maps',
+        label: 'Model pricing',
         fields: [
-          { key: 'ModelPrice', label: 'Model price overrides', type: 'textarea', description: 'JSON map of model name to fixed request price.' },
-          { key: 'ModelRatio', label: 'Model ratios', type: 'textarea', description: 'JSON map of model name to input ratio.' },
-          { key: 'CompletionRatio', label: 'Completion ratios', type: 'textarea' },
-          { key: 'CacheRatio', label: 'Cache ratios', type: 'textarea' },
-          { key: 'CreateCacheRatio', label: 'Cache write ratios', type: 'textarea' },
-          { key: 'ImageRatio', label: 'Image ratios', type: 'textarea' },
-          { key: 'AudioRatio', label: 'Audio ratios', type: 'textarea' },
-          { key: 'AudioCompletionRatio', label: 'Audio completion ratios', type: 'textarea' },
           { key: 'ExposeRatioEnabled', label: 'Expose ratios', type: 'switch' },
-          { key: 'billing_setting.billing_mode', label: 'Billing modes JSON', type: 'textarea', description: 'JSON map of model name to billing mode.' },
-          { key: 'billing_setting.billing_expr', label: 'Billing expressions JSON', type: 'textarea' },
-          { key: 'billing_setting.plugin_billing_expr', label: 'Plugin billing expressions JSON', type: 'textarea' },
           { key: 'tool_price_setting.prices', label: 'Tool prices JSON', type: 'textarea' },
         ],
       },

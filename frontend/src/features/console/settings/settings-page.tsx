@@ -26,10 +26,14 @@ import { settingsSections } from './settings-fields'
 
 type OptionValues = Record<string, string>
 
-export function SettingsPage(props: { locale: Locale }) {
+export function SettingsPage(props: { locale: Locale; initialSection?: string }) {
   const { t } = useI18n()
   const token = useAuthStore((state) => state.accessToken)
-  const [active, setActive] = useState('site')
+  const [active, setActive] = useState(() =>
+    props.initialSection && settingsSections.some((item) => item.id === props.initialSection)
+      ? props.initialSection
+      : 'site'
+  )
   const [dirty, setDirty] = useState<Record<string, string | boolean>>({})
   const [saving, setSaving] = useState(false)
   const [complianceOpen, setComplianceOpen] = useState(false)

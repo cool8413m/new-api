@@ -115,11 +115,14 @@ export function SearchableMultiSelect(props: {
   onChange: (values: string[]) => void
   placeholder?: string
   emptyText?: string
+  allowCustom?: boolean
+  keepSearchOnSelect?: boolean
 }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const rootRef = useDismiss(open, setOpen)
+  const allowCustom = props.allowCustom !== false
   const selected = useMemo(
     () => new Set(props.values.map((value) => value.toLowerCase())),
     [props.values]
@@ -132,6 +135,7 @@ export function SearchableMultiSelect(props: {
   }, [props.options, trimmed])
   const exactMatch = props.options.some((option) => option.toLowerCase() === trimmed.toLowerCase())
   const canAddCustom =
+    allowCustom &&
     trimmed !== '' &&
     !selected.has(trimmed.toLowerCase()) &&
     !exactMatch
@@ -143,11 +147,11 @@ export function SearchableMultiSelect(props: {
     } else {
       props.onChange([...props.values, option])
     }
-    setSearch('')
+    if (!props.keepSearchOnSelect) setSearch('')
   }
 
   function addCustom() {
-    if (!trimmed) return
+    if (!allowCustom || !trimmed) return
     if (!selected.has(trimmed.toLowerCase())) {
       props.onChange([...props.values, trimmed])
     }
@@ -190,7 +194,11 @@ export function SearchableMultiSelect(props: {
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ',') {
               event.preventDefault()
-              addCustom()
+              if (allowCustom) {
+                addCustom()
+              } else if (event.key === 'Enter' && filtered.length > 0) {
+                toggle(filtered[0])
+              }
             } else if (event.key === 'Backspace' && search === '' && props.values.length > 0) {
               props.onChange(props.values.slice(0, -1))
             } else if (event.key === 'Escape') {

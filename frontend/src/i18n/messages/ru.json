@@ -1721,5 +1721,14 @@
   "5 minutes": "5 минут",
   "1 hour": "1 час",
   "console.channelTypes.searchPlaceholder": "Поиск типов каналов",
-  "console.channelTypes.empty": "Подходящие типы каналов не найдены"
+  "console.channelTypes.empty": "Подходящие типы каналов не найдены",
+  "console.channels.fetchModels": "Получить модели",
+  "console.channels.refreshModels": "Обновить модели",
+  "console.channels.fetchingModels": "Получение моделей...",
+  "console.channels.modelsIdleHint": "Укажите Base URL и API-ключ, чтобы автоматически получить список моделей, или нажмите «Получить модели».",
+  "console.channels.modelsSearchPlaceholder": "Поиск и выбор моделей",
+  "console.channels.modelsNoMatch": "Подходящие модели не найдены",
+  "console.channels.modelsFetchedHint": "Получено моделей от вышестоящего сервиса: {count}",
+  "console.channels.modelsEmptyManual": "Вышестоящий сервис не вернул список моделей. Введите названия моделей вручную.",
+  "console.channels.modelsFetchFailed": "Не удалось получить модели: {error}. Введите названия моделей вручную."
 }

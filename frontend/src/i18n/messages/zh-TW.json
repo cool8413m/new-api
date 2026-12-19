@@ -1721,5 +1721,14 @@
   "5 minutes": "5 分鐘",
   "1 hour": "1 小時",
   "console.channelTypes.searchPlaceholder": "搜尋頻道類型",
-  "console.channelTypes.empty": "沒有符合的頻道類型"
+  "console.channelTypes.empty": "沒有符合的頻道類型",
+  "console.channels.fetchModels": "取得模型列表",
+  "console.channels.refreshModels": "重新整理模型列表",
+  "console.channels.fetchingModels": "正在取得模型列表...",
+  "console.channels.modelsIdleHint": "填寫 Base URL 和 API Key 後會自動取得模型列表，也可以點擊「取得模型列表」。",
+  "console.channels.modelsSearchPlaceholder": "搜尋並選擇模型",
+  "console.channels.modelsNoMatch": "沒有符合的模型",
+  "console.channels.modelsFetchedHint": "已從上游取得 {count} 個模型",
+  "console.channels.modelsEmptyManual": "上游未回傳模型列表，請手動填寫模型名稱。",
+  "console.channels.modelsFetchFailed": "無法取得模型列表：{error}。請手動填寫模型名稱。"
 }

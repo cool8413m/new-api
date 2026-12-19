@@ -38,6 +38,7 @@ import { useI18n } from '@/i18n/provider'
 import { useRemote } from '@/lib/use-remote'
 import { useAuthStore } from '@/stores/auth'
 
+import { ChannelModelsField } from './channel-models-field'
 import { ChannelTypeSelect, channelTypeLabel } from './channel-types'
 import { MultiKeyManager } from './multi-key-manager'
 
@@ -544,10 +545,17 @@ export function ChannelsPage() {
                 aria-label={t('console.channels.autoBan')}
               />
             </label>
-            <div>
-              <Label htmlFor='channel-models'>{t('console.channels.models')}</Label>
-              <Input id='channel-models' value={form.models} onChange={(event) => setForm({ ...form, models: event.target.value })} placeholder='gpt-5.2, o4' />
-            </div>
+            <ChannelModelsField
+              id='channel-models'
+              value={form.models}
+              onChange={(value) => setForm({ ...form, models: value })}
+              type={form.type}
+              baseUrl={form.baseUrl}
+              keyText={form.key}
+              channelId={editing?.id}
+              savedType={editing?.type}
+              savedBaseUrl={editing?.base_url}
+            />
             <DialogFooter>
               <Button type='button' variant='outline' size='sm' onClick={() => setOpen(false)}>
                 {t('common.cancel')}

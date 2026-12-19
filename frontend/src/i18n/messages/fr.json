@@ -1721,5 +1721,14 @@
   "5 minutes": "5 minutes",
   "1 hour": "1 heure",
   "console.channelTypes.searchPlaceholder": "Rechercher un type de canal",
-  "console.channelTypes.empty": "Aucun type de canal correspondant"
+  "console.channelTypes.empty": "Aucun type de canal correspondant",
+  "console.channels.fetchModels": "Récupérer les modèles",
+  "console.channels.refreshModels": "Actualiser les modèles",
+  "console.channels.fetchingModels": "Récupération des modèles...",
+  "console.channels.modelsIdleHint": "Renseignez l’URL de base et la clé API pour récupérer les modèles automatiquement, ou cliquez sur Récupérer les modèles.",
+  "console.channels.modelsSearchPlaceholder": "Rechercher et sélectionner des modèles",
+  "console.channels.modelsNoMatch": "Aucun modèle correspondant",
+  "console.channels.modelsFetchedHint": "{count} modèle(s) récupéré(s) depuis l’amont",
+  "console.channels.modelsEmptyManual": "L’amont n’a renvoyé aucun modèle. Saisissez les noms de modèles manuellement.",
+  "console.channels.modelsFetchFailed": "Impossible de récupérer les modèles : {error}. Saisissez les noms de modèles manuellement."
 }

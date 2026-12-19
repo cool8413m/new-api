@@ -2156,5 +2156,14 @@
   "seo.analytics.umami": "Umami",
   "seo.analytics.clarity": "Microsoft Clarity",
   "console.channelTypes.searchPlaceholder": "Search channel types",
-  "console.channelTypes.empty": "No matching channel types"
+  "console.channelTypes.empty": "No matching channel types",
+  "console.channels.fetchModels": "Fetch models",
+  "console.channels.refreshModels": "Refresh models",
+  "console.channels.fetchingModels": "Fetching models...",
+  "console.channels.modelsIdleHint": "Fill in the Base URL and API key to fetch models automatically, or click Fetch models.",
+  "console.channels.modelsSearchPlaceholder": "Search and select models",
+  "console.channels.modelsNoMatch": "No matching models",
+  "console.channels.modelsFetchedHint": "Fetched {count} models from upstream",
+  "console.channels.modelsEmptyManual": "Upstream returned no models. Enter model names manually.",
+  "console.channels.modelsFetchFailed": "Could not fetch models: {error}. Enter model names manually."
 }

@@ -1721,5 +1721,14 @@
   "5 minutes": "5 分",
   "1 hour": "1 時間",
   "console.channelTypes.searchPlaceholder": "チャネルタイプを検索",
-  "console.channelTypes.empty": "一致するチャネルタイプはありません"
+  "console.channelTypes.empty": "一致するチャネルタイプはありません",
+  "console.channels.fetchModels": "モデルを取得",
+  "console.channels.refreshModels": "モデルを更新",
+  "console.channels.fetchingModels": "モデルを取得中...",
+  "console.channels.modelsIdleHint": "Base URL と API キーを入力するとモデルを自動取得します。「モデルを取得」をクリックすることもできます。",
+  "console.channels.modelsSearchPlaceholder": "モデルを検索して選択",
+  "console.channels.modelsNoMatch": "一致するモデルはありません",
+  "console.channels.modelsFetchedHint": "上流から {count} 件のモデルを取得しました",
+  "console.channels.modelsEmptyManual": "上流からモデルが返されませんでした。モデル名を手動で入力してください。",
+  "console.channels.modelsFetchFailed": "モデルを取得できませんでした：{error}。モデル名を手動で入力してください。"
 }

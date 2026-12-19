@@ -1721,5 +1721,14 @@
   "5 minutes": "5 phút",
   "1 hour": "1 giờ",
   "console.channelTypes.searchPlaceholder": "Tìm loại kênh",
-  "console.channelTypes.empty": "Không có loại kênh phù hợp"
+  "console.channelTypes.empty": "Không có loại kênh phù hợp",
+  "console.channels.fetchModels": "Lấy danh sách mô hình",
+  "console.channels.refreshModels": "Làm mới mô hình",
+  "console.channels.fetchingModels": "Đang tải danh sách mô hình...",
+  "console.channels.modelsIdleHint": "Nhập Base URL và API key để tự động lấy danh sách mô hình, hoặc bấm Lấy danh sách mô hình.",
+  "console.channels.modelsSearchPlaceholder": "Tìm và chọn mô hình",
+  "console.channels.modelsNoMatch": "Không có mô hình phù hợp",
+  "console.channels.modelsFetchedHint": "Đã lấy {count} mô hình từ thượng nguồn",
+  "console.channels.modelsEmptyManual": "Thượng nguồn không trả về mô hình. Vui lòng nhập tên mô hình thủ công.",
+  "console.channels.modelsFetchFailed": "Không thể lấy danh sách mô hình: {error}. Vui lòng nhập tên mô hình thủ công."
 }

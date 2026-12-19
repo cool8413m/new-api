@@ -1730,5 +1730,13 @@
   "console.channels.modelsNoMatch": "Aucun modèle correspondant",
   "console.channels.modelsFetchedHint": "{count} modèle(s) récupéré(s) depuis l’amont",
   "console.channels.modelsEmptyManual": "L’amont n’a renvoyé aucun modèle. Saisissez les noms de modèles manuellement.",
-  "console.channels.modelsFetchFailed": "Impossible de récupérer les modèles : {error}. Saisissez les noms de modèles manuellement."
+  "console.channels.modelsFetchFailed": "Impossible de récupérer les modèles : {error}. Saisissez les noms de modèles manuellement.",
+  "console.channels.modelMapping": "Mappage de modèles",
+  "console.channels.modelMappingHint": "Associez un nom de modèle externe fixe au nom du modèle amont de ce canal. Utilisez le même nom externe sur plusieurs canaux pour répartir la charge.",
+  "console.channels.addModelMapping": "Ajouter un mappage",
+  "console.channels.modelMappingEmpty": "Aucun mappage de modèle. Ajoutez-en un pour router un nom de modèle fixe vers ce canal.",
+  "console.channels.modelMappingExternal": "Nom de modèle externe",
+  "console.channels.modelMappingUpstream": "Nom de modèle amont",
+  "console.channels.modelMappingNote": "Les noms externes sont ajoutés automatiquement à la liste des modèles du canal lors de l’enregistrement.",
+  "console.channels.modelMappingIncomplete": "Chaque mappage de modèle doit contenir un nom externe et un nom de modèle amont."
 }

@@ -39,8 +39,10 @@ export function ChannelModelsField(props: {
   channelId?: number
   savedType?: number
   savedBaseUrl?: string
+  onOptionsChange?: (models: string[]) => void
 }) {
   const { t } = useI18n()
+  const { channelId, keyText, onOptionsChange } = props
   const [status, setStatus] = useState<FetchStatus>('idle')
   const [options, setOptions] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -60,28 +62,31 @@ export function ChannelModelsField(props: {
     setError('')
     try {
       let models: string[]
-      if (props.channelId && !trimmedKey && savedConfigUnchanged) {
-        models = await api.get<string[]>(`/api/channel/fetch_models/${props.channelId}`)
+      if (channelId && !trimmedKey && savedConfigUnchanged) {
+        models = await api.get<string[]>(`/api/channel/fetch_models/${channelId}`)
       } else {
         models = await api.post<string[]>('/api/channel/fetch_models', {
           type: Number(trimmedType) || 0,
           base_url: trimmedBaseUrl,
-          key: props.keyText,
+          key: keyText,
         })
       }
       if (requestSequence !== sequence.current) return
       const list = Array.isArray(models) ? modelList(models.join('\n')) : []
       setOptions(list)
+      onOptionsChange?.(list)
       setStatus(list.length > 0 ? 'success' : 'empty')
     } catch (caught) {
       if (requestSequence !== sequence.current) return
       setOptions([])
+      onOptionsChange?.([])
       setStatus('error')
       setError(caught instanceof Error ? caught.message : t('common.error'))
     }
   }, [
-    props.channelId,
-    props.keyText,
+    channelId,
+    keyText,
+    onOptionsChange,
     savedConfigUnchanged,
     t,
     trimmedBaseUrl,
@@ -96,26 +101,26 @@ export function ChannelModelsField(props: {
   }, [])
 
   useEffect(() => {
-    const canAutoFetch =
-      props.channelId !== undefined || trimmedKey !== '' || trimmedBaseUrl !== ''
+    const canAutoFetch = channelId !== undefined || trimmedKey !== '' || trimmedBaseUrl !== ''
     if (!canAutoFetch) {
       sequence.current += 1
       const timer = setTimeout(() => {
         setStatus('idle')
         setOptions([])
+        onOptionsChange?.([])
         setError('')
       }, 0)
       return () => clearTimeout(timer)
     }
-    const delay =
-      props.channelId !== undefined && trimmedKey === '' && savedConfigUnchanged ? 0 : 700
+    const delay = channelId !== undefined && trimmedKey === '' && savedConfigUnchanged ? 0 : 700
     const timer = setTimeout(() => {
       void fetchModels()
     }, delay)
     return () => clearTimeout(timer)
   }, [
+    channelId,
     fetchModels,
-    props.channelId,
+    onOptionsChange,
     savedConfigUnchanged,
     trimmedBaseUrl,
     trimmedKey,

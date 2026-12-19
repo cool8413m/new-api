@@ -2165,5 +2165,13 @@
   "console.channels.modelsNoMatch": "没有匹配的模型",
   "console.channels.modelsFetchedHint": "已从上游获取 {count} 个模型",
   "console.channels.modelsEmptyManual": "上游未返回模型列表，请手动填写模型名称。",
-  "console.channels.modelsFetchFailed": "无法获取模型列表：{error}。请手动填写模型名称。"
+  "console.channels.modelsFetchFailed": "无法获取模型列表：{error}。请手动填写模型名称。",
+  "console.channels.modelMapping": "模型映射",
+  "console.channels.modelMappingHint": "把对外固定模型名映射到本渠道的上游真实模型名。多个渠道使用相同对外名称即可实现负载均衡。",
+  "console.channels.addModelMapping": "添加映射",
+  "console.channels.modelMappingEmpty": "暂无模型映射。添加一条即可把固定模型名路由到本渠道。",
+  "console.channels.modelMappingExternal": "对外模型名",
+  "console.channels.modelMappingUpstream": "上游模型名",
+  "console.channels.modelMappingNote": "保存时会自动把对外模型名加入渠道模型列表。",
+  "console.channels.modelMappingIncomplete": "每条模型映射都需要同时填写对外模型名和上游模型名。"
 }

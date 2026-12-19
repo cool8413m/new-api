@@ -1730,5 +1730,13 @@
   "console.channels.modelsNoMatch": "Подходящие модели не найдены",
   "console.channels.modelsFetchedHint": "Получено моделей от вышестоящего сервиса: {count}",
   "console.channels.modelsEmptyManual": "Вышестоящий сервис не вернул список моделей. Введите названия моделей вручную.",
-  "console.channels.modelsFetchFailed": "Не удалось получить модели: {error}. Введите названия моделей вручную."
+  "console.channels.modelsFetchFailed": "Не удалось получить модели: {error}. Введите названия моделей вручную.",
+  "console.channels.modelMapping": "Сопоставление моделей",
+  "console.channels.modelMappingHint": "Сопоставьте фиксированное внешнее имя модели с именем вышестоящей модели этого канала. Используйте одинаковое внешнее имя на разных каналах для балансировки.",
+  "console.channels.addModelMapping": "Добавить сопоставление",
+  "console.channels.modelMappingEmpty": "Сопоставлений моделей нет. Добавьте одно, чтобы направлять фиксированное имя модели в этот канал.",
+  "console.channels.modelMappingExternal": "Внешнее имя модели",
+  "console.channels.modelMappingUpstream": "Имя вышестоящей модели",
+  "console.channels.modelMappingNote": "Внешние имена автоматически добавляются в список моделей канала при сохранении.",
+  "console.channels.modelMappingIncomplete": "Для каждого сопоставления модели необходимо указать внешнее имя и имя вышестоящей модели."
 }

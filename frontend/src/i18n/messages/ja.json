@@ -1730,5 +1730,13 @@
   "console.channels.modelsNoMatch": "一致するモデルはありません",
   "console.channels.modelsFetchedHint": "上流から {count} 件のモデルを取得しました",
   "console.channels.modelsEmptyManual": "上流からモデルが返されませんでした。モデル名を手動で入力してください。",
-  "console.channels.modelsFetchFailed": "モデルを取得できませんでした：{error}。モデル名を手動で入力してください。"
+  "console.channels.modelsFetchFailed": "モデルを取得できませんでした：{error}。モデル名を手動で入力してください。",
+  "console.channels.modelMapping": "モデルマッピング",
+  "console.channels.modelMappingHint": "固定の外部モデル名をこのチャネルの上流モデル名にマッピングします。複数チャネルで同じ外部名を使うと負荷分散できます。",
+  "console.channels.addModelMapping": "マッピングを追加",
+  "console.channels.modelMappingEmpty": "モデルマッピングはありません。追加すると固定モデル名をこのチャネルにルーティングできます。",
+  "console.channels.modelMappingExternal": "外部モデル名",
+  "console.channels.modelMappingUpstream": "上流モデル名",
+  "console.channels.modelMappingNote": "保存時に外部モデル名がチャネルのモデル一覧へ自動的に追加されます。",
+  "console.channels.modelMappingIncomplete": "各モデルマッピングには外部モデル名と上流モデル名の両方を入力してください。"
 }

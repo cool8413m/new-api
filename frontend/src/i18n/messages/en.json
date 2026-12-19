@@ -2165,5 +2165,13 @@
   "console.channels.modelsNoMatch": "No matching models",
   "console.channels.modelsFetchedHint": "Fetched {count} models from upstream",
   "console.channels.modelsEmptyManual": "Upstream returned no models. Enter model names manually.",
-  "console.channels.modelsFetchFailed": "Could not fetch models: {error}. Enter model names manually."
+  "console.channels.modelsFetchFailed": "Could not fetch models: {error}. Enter model names manually.",
+  "console.channels.modelMapping": "Model mapping",
+  "console.channels.modelMappingHint": "Map a fixed external model name to the upstream model name for this channel. Use the same external name across channels for load balancing.",
+  "console.channels.addModelMapping": "Add mapping",
+  "console.channels.modelMappingEmpty": "No model mappings. Add one to route a fixed model name to this channel.",
+  "console.channels.modelMappingExternal": "External model name",
+  "console.channels.modelMappingUpstream": "Upstream model name",
+  "console.channels.modelMappingNote": "External names are added to the channel model list automatically when saving.",
+  "console.channels.modelMappingIncomplete": "Each model mapping needs both an external model name and an upstream model name."
 }

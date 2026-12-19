@@ -1,6 +1,6 @@
 'use client'
 
-import { Activity, CirclePlus, KeyRound, Loader2, MoreHorizontal, Play, Radio, RefreshCw, Trash2 } from 'lucide-react'
+import { Activity, CirclePlus, KeyRound, Loader2, MoreHorizontal, Play, Plus, Radio, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -37,6 +37,7 @@ import { api, ApiError } from '@/lib/api'
 import { useI18n } from '@/i18n/provider'
 import { useRemote } from '@/lib/use-remote'
 import { useAuthStore } from '@/stores/auth'
+import { SearchableCombobox } from '@/features/console/models/model-selectors'
 
 import { ChannelModelsField } from './channel-models-field'
 import { ChannelTypeSelect, channelTypeLabel } from './channel-types'
@@ -48,6 +49,7 @@ type Channel = {
   type: number
   base_url: string
   models: string
+  model_mapping?: string
   group: string
   priority: number
   weight: number
@@ -79,12 +81,18 @@ const sampleChannels: Channel[] = [
 
 const emptyPage: PageResponse = { items: [], total: 0, page: 1, page_size: 100 }
 
+type ModelMappingPair = {
+  from: string
+  to: string
+}
+
 type FormState = {
   name: string
   type: string
   baseUrl: string
   key: string
   models: string
+  modelMappings: ModelMappingPair[]
   group: string
   priority: string
   weight: string
@@ -100,6 +108,7 @@ const emptyForm: FormState = {
   baseUrl: '',
   key: '',
   models: '',
+  modelMappings: [],
   group: 'default',
   priority: '10',
   weight: '50',
@@ -107,6 +116,44 @@ const emptyForm: FormState = {
   multiKeyMode: 'polling',
   keyEditMode: 'append',
   autoBan: true,
+}
+
+function parseModelMapping(raw?: string): ModelMappingPair[] {
+  const text = raw?.trim()
+  if (!text) return []
+  try {
+    const parsed = JSON.parse(text) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return []
+    return Object.entries(parsed as Record<string, unknown>)
+      .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+      .map(([from, to]) => ({ from, to }))
+  } catch {
+    return []
+  }
+}
+
+function buildModelMapping(pairs: ModelMappingPair[]) {
+  const mapping: Record<string, string> = {}
+  for (const pair of pairs) {
+    const from = pair.from.trim()
+    const to = pair.to.trim()
+    if (from && to) mapping[from] = to
+  }
+  return mapping
+}
+
+function mergeChannelModels(models: string, extra: string[]) {
+  const seen = new Set<string>()
+  const list: string[] = []
+  for (const part of [...models.split(/[,\n]/), ...extra]) {
+    const name = part.trim()
+    if (!name) continue
+    const key = name.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    list.push(name)
+  }
+  return list.join(', ')
 }
 
 export function ChannelsPage() {
@@ -125,21 +172,25 @@ export function ChannelsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Channel | null>(null)
   const [keyManagerTarget, setKeyManagerTarget] = useState<Channel | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm)
+  const [fetchedModels, setFetchedModels] = useState<string[]>([])
 
   function openCreate() {
     setEditing(null)
-    setForm(emptyForm)
+    setFetchedModels([])
+    setForm({ ...emptyForm, modelMappings: [] })
     setOpen(true)
   }
 
   function openEdit(channel: Channel) {
     setEditing(channel)
+    setFetchedModels([])
     setForm({
       name: channel.name,
       type: String(channel.type),
       baseUrl: channel.base_url ?? '',
       key: '',
       models: channel.models ?? '',
+      modelMappings: parseModelMapping(channel.model_mapping),
       group: channel.group ?? 'default',
       priority: String(channel.priority ?? 10),
       weight: String(channel.weight ?? 50),
@@ -149,6 +200,29 @@ export function ChannelsPage() {
       autoBan: channel.auto_ban !== 0,
     })
     setOpen(true)
+  }
+
+  function addModelMapping() {
+    setForm((current) => ({
+      ...current,
+      modelMappings: [...current.modelMappings, { from: '', to: '' }],
+    }))
+  }
+
+  function updateModelMapping(index: number, patch: Partial<ModelMappingPair>) {
+    setForm((current) => ({
+      ...current,
+      modelMappings: current.modelMappings.map((pair, pairIndex) =>
+        pairIndex === index ? { ...pair, ...patch } : pair
+      ),
+    }))
+  }
+
+  function removeModelMapping(index: number) {
+    setForm((current) => ({
+      ...current,
+      modelMappings: current.modelMappings.filter((_, pairIndex) => pairIndex !== index),
+    }))
   }
 
   async function saveChannel(event: React.FormEvent<HTMLFormElement>) {
@@ -165,13 +239,26 @@ export function ChannelsPage() {
       )
       return
     }
+    if (
+      form.modelMappings.some(
+        (pair) =>
+          (pair.from.trim() !== '' || pair.to.trim() !== '') &&
+          (pair.from.trim() === '' || pair.to.trim() === '')
+      )
+    ) {
+      toast.error(t('console.channels.modelMappingIncomplete'))
+      return
+    }
     setBusy(true)
     try {
+      const mapping = buildModelMapping(form.modelMappings)
+      const mappingKeys = Object.keys(mapping)
       const payload: Record<string, unknown> = {
         name: form.name,
         type: Number(form.type),
         base_url: form.baseUrl,
-        models: form.models,
+        models: mergeChannelModels(form.models, mappingKeys),
+        model_mapping: mappingKeys.length > 0 ? JSON.stringify(mapping) : '',
         group: form.group,
         priority: Number(form.priority) || 10,
         weight: Number(form.weight) || 50,
@@ -555,7 +642,79 @@ export function ChannelsPage() {
               channelId={editing?.id}
               savedType={editing?.type}
               savedBaseUrl={editing?.base_url}
+              onOptionsChange={setFetchedModels}
             />
+            <div className='rounded-sm border border-line bg-canvas/30 p-3'>
+              <div className='flex items-start justify-between gap-3'>
+                <div>
+                  <p className='text-[12px] font-medium'>{t('console.channels.modelMapping')}</p>
+                  <p className='mt-0.5 text-[10px] leading-4 text-muted'>
+                    {t('console.channels.modelMappingHint')}
+                  </p>
+                </div>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  className='h-7 shrink-0 px-2 text-[10px]'
+                  onClick={addModelMapping}
+                >
+                  <Plus className='size-3' />
+                  {t('console.channels.addModelMapping')}
+                </Button>
+              </div>
+              {form.modelMappings.length === 0 ? (
+                <p className='mt-2 text-[10px] leading-4 text-subtle'>
+                  {t('console.channels.modelMappingEmpty')}
+                </p>
+              ) : (
+                <div className='mt-3 space-y-2'>
+                  <div className='hidden grid-cols-[1fr_16px_1fr_32px] items-center gap-2 text-[10px] text-subtle sm:grid'>
+                    <span>{t('console.channels.modelMappingExternal')}</span>
+                    <span />
+                    <span>{t('console.channels.modelMappingUpstream')}</span>
+                    <span />
+                  </div>
+                  {form.modelMappings.map((mapping, index) => (
+                    <div
+                      key={index}
+                      className='grid gap-2 sm:grid-cols-[1fr_16px_1fr_32px] sm:items-center'
+                    >
+                      <Input
+                        id={`channel-model-mapping-from-${index}`}
+                        value={mapping.from}
+                        onChange={(event) =>
+                          updateModelMapping(index, { from: event.target.value })
+                        }
+                        placeholder={t('console.channels.modelMappingExternal')}
+                      />
+                      <span className='hidden text-center text-subtle sm:block'>→</span>
+                      <SearchableCombobox
+                        id={`channel-model-mapping-to-${index}`}
+                        value={mapping.to}
+                        options={fetchedModels}
+                        onChange={(value) => updateModelMapping(index, { to: value })}
+                        placeholder={t('console.channels.modelMappingUpstream')}
+                        emptyText={t('console.models.noModelOptions')}
+                      />
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='sm'
+                        className='size-8 justify-self-end p-0 text-danger'
+                        aria-label={t('common.delete')}
+                        onClick={() => removeModelMapping(index)}
+                      >
+                        <Trash2 className='size-3.5' />
+                      </Button>
+                    </div>
+                  ))}
+                  <p className='text-[10px] leading-4 text-subtle'>
+                    {t('console.channels.modelMappingNote')}
+                  </p>
+                </div>
+              )}
+            </div>
             <DialogFooter>
               <Button type='button' variant='outline' size='sm' onClick={() => setOpen(false)}>
                 {t('common.cancel')}

@@ -1730,5 +1730,13 @@
   "console.channels.modelsNoMatch": "Không có mô hình phù hợp",
   "console.channels.modelsFetchedHint": "Đã lấy {count} mô hình từ thượng nguồn",
   "console.channels.modelsEmptyManual": "Thượng nguồn không trả về mô hình. Vui lòng nhập tên mô hình thủ công.",
-  "console.channels.modelsFetchFailed": "Không thể lấy danh sách mô hình: {error}. Vui lòng nhập tên mô hình thủ công."
+  "console.channels.modelsFetchFailed": "Không thể lấy danh sách mô hình: {error}. Vui lòng nhập tên mô hình thủ công.",
+  "console.channels.modelMapping": "Ánh xạ mô hình",
+  "console.channels.modelMappingHint": "Ánh xạ tên mô hình bên ngoài cố định với tên mô hình thượng nguồn của kênh này. Dùng cùng tên bên ngoài trên nhiều kênh để cân bằng tải.",
+  "console.channels.addModelMapping": "Thêm ánh xạ",
+  "console.channels.modelMappingEmpty": "Chưa có ánh xạ mô hình. Thêm một ánh xạ để định tuyến tên mô hình cố định đến kênh này.",
+  "console.channels.modelMappingExternal": "Tên mô hình bên ngoài",
+  "console.channels.modelMappingUpstream": "Tên mô hình thượng nguồn",
+  "console.channels.modelMappingNote": "Tên bên ngoài sẽ được tự động thêm vào danh sách mô hình của kênh khi lưu.",
+  "console.channels.modelMappingIncomplete": "Mỗi ánh xạ mô hình cần có cả tên mô hình bên ngoài và tên mô hình thượng nguồn."
 }

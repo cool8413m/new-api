@@ -60,7 +60,7 @@ function FilterPills(props: {
   )
 }
 
-export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[] }) {
+export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]; origin?: string }) {
   const { t } = useI18n()
   const [search, setSearch] = useState('')
   const [provider, setProvider] = useState('all')
@@ -156,9 +156,27 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
   }
 
   const exampleModel = filtered[0]?.name ?? props.models[0]?.name ?? 'gpt-4o'
+  const origin = (props.origin ?? '').replace(/\/$/, '')
+  const itemListLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: t('models.title') + t('models.accent'),
+    numberOfItems: props.models.length,
+    itemListElement: props.models.map((model, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: model.name,
+      description: model.description,
+      url: origin ? `${origin}/${props.locale}/models/${model.id}` : `/${props.locale}/models/${model.id}`,
+    })),
+  }
 
   return (
     <div className='relative isolate'>
+      <script
+        type='application/ld+json'
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListLd) }}
+      />
       <ImpactPageHero
         kicker={t('nav.models')}
         title={t('models.title')}

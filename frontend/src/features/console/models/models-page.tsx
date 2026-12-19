@@ -11,9 +11,10 @@ import {
   RefreshCw,
   Search,
   SlidersHorizontal,
+  Trash2,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { ConsolePageHeader } from '@/components/console/page-header'
@@ -95,6 +96,48 @@ const emptyForm: FormState = {
   status: '1',
 }
 
+type ModelDocExample = {
+  title: string
+  language: string
+  code: string
+}
+
+type ModelDocFaq = {
+  question: string
+  answer: string
+}
+
+type ModelDocState = {
+  content: string
+  examples: ModelDocExample[]
+  seoTitle: string
+  seoDescription: string
+  seoKeywords: string
+  geoSummary: string
+  faq: ModelDocFaq[]
+}
+
+type ModelDocResponse = {
+  model_name: string
+  content?: string
+  examples?: ModelDocExample[]
+  seo_title?: string
+  seo_description?: string
+  seo_keywords?: string
+  geo_summary?: string
+  faq?: ModelDocFaq[]
+}
+
+const emptyDocState: ModelDocState = {
+  content: '',
+  examples: [],
+  seoTitle: '',
+  seoDescription: '',
+  seoKeywords: '',
+  geoSummary: '',
+  faq: [],
+}
+
 const defaultTagOptions = ['reasoning', 'vision', 'tools', 'function-calling', 'image', 'audio', 'video', 'embedding']
 
 function parseTags(value: string) {
@@ -115,6 +158,9 @@ export function ModelsPage() {
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<ModelRow | null>(null)
   const [routeModel, setRouteModel] = useState<string | null>(null)
+  const [docForm, setDocForm] = useState<ModelDocState>(emptyDocState)
+  const [docLoading, setDocLoading] = useState(false)
+  const docRequestSeq = useRef(0)
 
   const path = applied
     ? `/api/models/search?keyword=${encodeURIComponent(applied)}&p=${page}&page_size=20`
@@ -148,12 +194,16 @@ export function ModelsPage() {
   }, [allModels.data.items, form.tags, rows])
 
   function openCreate() {
+    docRequestSeq.current += 1
     setEditing(null)
     setForm(emptyForm)
+    setDocForm({ ...emptyDocState, examples: [], faq: [] })
+    setDocLoading(false)
     setDialogOpen(true)
   }
 
   function openEdit(model: ModelRow) {
+    const sequence = ++docRequestSeq.current
     setEditing(model)
     setForm({
       name: model.model_name,
@@ -163,16 +213,94 @@ export function ModelsPage() {
       rule: String(model.name_rule ?? 0),
       status: String(model.status ?? 1),
     })
+    setDocForm({ ...emptyDocState, examples: [], faq: [] })
+    setDocLoading(true)
     setDialogOpen(true)
+    api
+      .get<ModelDocResponse>(`/api/custom/model-docs?model=${encodeURIComponent(model.model_name)}`)
+      .then((result) => {
+        if (sequence !== docRequestSeq.current) return
+        setDocForm({
+          content: result.content ?? '',
+          examples: (result.examples ?? []).map((item) => ({
+            title: item.title ?? '',
+            language: item.language ?? '',
+            code: item.code ?? '',
+          })),
+          seoTitle: result.seo_title ?? '',
+          seoDescription: result.seo_description ?? '',
+          seoKeywords: result.seo_keywords ?? '',
+          geoSummary: result.geo_summary ?? '',
+          faq: (result.faq ?? []).map((item) => ({
+            question: item.question ?? '',
+            answer: item.answer ?? '',
+          })),
+        })
+      })
+      .catch((caught) => {
+        if (sequence !== docRequestSeq.current) return
+        toast.error(caught instanceof Error ? caught.message : t('common.error'))
+      })
+      .finally(() => {
+        if (sequence !== docRequestSeq.current) return
+        setDocLoading(false)
+      })
+  }
+
+  function addDocExample() {
+    setDocForm((current) => ({
+      ...current,
+      examples: [...current.examples, { title: '', language: 'curl', code: '' }],
+    }))
+  }
+
+  function updateDocExample(index: number, patch: Partial<ModelDocExample>) {
+    setDocForm((current) => ({
+      ...current,
+      examples: current.examples.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, ...patch } : item
+      ),
+    }))
+  }
+
+  function removeDocExample(index: number) {
+    setDocForm((current) => ({
+      ...current,
+      examples: current.examples.filter((_, itemIndex) => itemIndex !== index),
+    }))
+  }
+
+  function addDocFaq() {
+    setDocForm((current) => ({
+      ...current,
+      faq: [...current.faq, { question: '', answer: '' }],
+    }))
+  }
+
+  function updateDocFaq(index: number, patch: Partial<ModelDocFaq>) {
+    setDocForm((current) => ({
+      ...current,
+      faq: current.faq.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, ...patch } : item
+      ),
+    }))
+  }
+
+  function removeDocFaq(index: number) {
+    setDocForm((current) => ({
+      ...current,
+      faq: current.faq.filter((_, itemIndex) => itemIndex !== index),
+    }))
   }
 
   async function save() {
     if (!form.name.trim()) return
     setSaving(true)
     try {
+      const modelName = form.name.trim()
       const payload = {
         id: editing?.id,
-        model_name: form.name.trim(),
+        model_name: modelName,
         description: form.description,
         tags: form.tags,
         icon: form.icon,
@@ -183,6 +311,26 @@ export function ModelsPage() {
         await api.put('/api/models/', payload)
       } else {
         await api.post('/api/models/', payload)
+      }
+      const hasDocContent =
+        docForm.content.trim() !== '' ||
+        docForm.examples.some((item) => item.title.trim() || item.code.trim()) ||
+        docForm.faq.some((item) => item.question.trim() || item.answer.trim()) ||
+        docForm.geoSummary.trim() !== '' ||
+        docForm.seoTitle.trim() !== '' ||
+        docForm.seoDescription.trim() !== '' ||
+        docForm.seoKeywords.trim() !== ''
+      if (editing || hasDocContent) {
+        await api.put('/api/custom/model-docs', {
+          model_name: modelName,
+          content: docForm.content,
+          examples: docForm.examples,
+          seo_title: docForm.seoTitle,
+          seo_description: docForm.seoDescription,
+          seo_keywords: docForm.seoKeywords,
+          geo_summary: docForm.geoSummary,
+          faq: docForm.faq,
+        })
       }
       toast.success(t('common.success'))
       setDialogOpen(false)
@@ -368,12 +516,12 @@ export function ModelsPage() {
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className='max-w-xl'>
+        <DialogContent className='max-w-3xl'>
           <DialogHeader>
             <DialogTitle>{editing ? t('console.models.edit') : t('console.models.add')}</DialogTitle>
             <DialogDescription>{t('console.models.formHint')}</DialogDescription>
           </DialogHeader>
-          <div className='max-h-[68vh] space-y-3 overflow-y-auto pr-1'>
+          <div className='max-h-[68vh] space-y-4 overflow-y-auto pr-1'>
             <div>
               <Label htmlFor='model-name'>{t('console.models.name')}</Label>
               <SearchableCombobox
@@ -450,12 +598,241 @@ export function ModelsPage() {
                 </Select>
               </div>
             </div>
+
+            <div className='space-y-3 border-t border-line pt-4'>
+              <div>
+                <p className='text-[12px] font-medium'>{t('console.models.docsSection')}</p>
+                <p className='mt-1 text-[10.5px] leading-5 text-muted'>
+                  {t('console.models.docsSectionHint')}
+                </p>
+              </div>
+
+              <div className='flex items-center justify-between gap-3 rounded-sm border border-line bg-canvas/30 px-3 py-2.5'>
+                <div>
+                  <p className='text-[11.5px] font-medium'>{t('console.models.pricingLinkTitle')}</p>
+                  <p className='mt-0.5 text-[10px] leading-4 text-muted'>
+                    {t('console.models.pricingLinkHint')}
+                  </p>
+                </div>
+                <Button asChild variant='outline' size='sm' className='h-7 shrink-0 px-2 text-[10px]'>
+                  <Link href={localePath(locale, '/console/settings?section=model-pricing')}>
+                    <SlidersHorizontal className='size-3' />
+                    {t('console.modelPricing.open')}
+                  </Link>
+                </Button>
+              </div>
+
+              {docLoading ? (
+                <div className='flex items-center gap-2 rounded-sm border border-line bg-canvas/30 px-3 py-6 text-[11.5px] text-subtle'>
+                  <Loader2 className='size-3.5 animate-spin' />
+                  {t('common.loading')}
+                </div>
+              ) : (
+                <div className='space-y-4'>
+                  <div>
+                    <Label htmlFor='model-doc-content'>{t('console.models.docContent')}</Label>
+                    <Textarea
+                      id='model-doc-content'
+                      rows={7}
+                      value={docForm.content}
+                      onChange={(event) =>
+                        setDocForm((current) => ({ ...current, content: event.target.value }))
+                      }
+                      placeholder={t('console.models.docContentPlaceholder')}
+                      className='font-mono text-[11px]'
+                    />
+                    <p className='mt-1 text-[10px] leading-4 text-subtle'>
+                      {t('console.models.docContentHint')}
+                    </p>
+                  </div>
+
+                  <div className='space-y-2'>
+                    <div className='flex items-center justify-between gap-2'>
+                      <Label>{t('console.models.examples')}</Label>
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        className='h-7 px-2 text-[10px]'
+                        onClick={addDocExample}
+                      >
+                        <Plus className='size-3' />
+                        {t('console.models.addExample')}
+                      </Button>
+                    </div>
+                    {docForm.examples.length === 0 ? (
+                      <p className='text-[10px] leading-4 text-subtle'>
+                        {t('console.models.examplesEmpty')}
+                      </p>
+                    ) : (
+                      docForm.examples.map((example, index) => (
+                        <div
+                          key={index}
+                          className='space-y-2 rounded-sm border border-line bg-canvas/30 p-3'
+                        >
+                          <div className='grid gap-2 sm:grid-cols-[1fr_140px_32px]'>
+                            <Input
+                              value={example.title}
+                              onChange={(event) =>
+                                updateDocExample(index, { title: event.target.value })
+                              }
+                              placeholder={t('console.models.exampleTitle')}
+                            />
+                            <Input
+                              value={example.language}
+                              onChange={(event) =>
+                                updateDocExample(index, { language: event.target.value })
+                              }
+                              placeholder={t('console.models.exampleLanguage')}
+                            />
+                            <Button
+                              type='button'
+                              variant='ghost'
+                              size='sm'
+                              className='size-8 justify-self-end p-0 text-danger'
+                              aria-label={t('common.delete')}
+                              onClick={() => removeDocExample(index)}
+                            >
+                              <Trash2 className='size-3.5' />
+                            </Button>
+                          </div>
+                          <Textarea
+                            rows={4}
+                            value={example.code}
+                            onChange={(event) =>
+                              updateDocExample(index, { code: event.target.value })
+                            }
+                            placeholder={t('console.models.exampleCode')}
+                            className='min-h-24 font-mono text-[11px]'
+                          />
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div>
+                    <Label htmlFor='model-geo-summary'>{t('console.models.geoSummary')}</Label>
+                    <Textarea
+                      id='model-geo-summary'
+                      rows={3}
+                      value={docForm.geoSummary}
+                      onChange={(event) =>
+                        setDocForm((current) => ({ ...current, geoSummary: event.target.value }))
+                      }
+                    />
+                    <p className='mt-1 text-[10px] leading-4 text-subtle'>
+                      {t('console.models.geoSummaryHint')}
+                    </p>
+                  </div>
+
+                  <div className='space-y-2'>
+                    <div className='flex items-center justify-between gap-2'>
+                      <Label>{t('console.models.faq')}</Label>
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        className='h-7 px-2 text-[10px]'
+                        onClick={addDocFaq}
+                      >
+                        <Plus className='size-3' />
+                        {t('console.models.addFaq')}
+                      </Button>
+                    </div>
+                    {docForm.faq.length === 0 ? (
+                      <p className='text-[10px] leading-4 text-subtle'>
+                        {t('console.models.faqEmpty')}
+                      </p>
+                    ) : (
+                      docForm.faq.map((item, index) => (
+                        <div
+                          key={index}
+                          className='space-y-2 rounded-sm border border-line bg-canvas/30 p-3'
+                        >
+                          <div className='grid gap-2 sm:grid-cols-[1fr_32px]'>
+                            <Input
+                              value={item.question}
+                              onChange={(event) =>
+                                updateDocFaq(index, { question: event.target.value })
+                              }
+                              placeholder={t('console.models.faqQuestion')}
+                            />
+                            <Button
+                              type='button'
+                              variant='ghost'
+                              size='sm'
+                              className='size-8 justify-self-end p-0 text-danger'
+                              aria-label={t('common.delete')}
+                              onClick={() => removeDocFaq(index)}
+                            >
+                              <Trash2 className='size-3.5' />
+                            </Button>
+                          </div>
+                          <Textarea
+                            rows={2}
+                            value={item.answer}
+                            onChange={(event) =>
+                              updateDocFaq(index, { answer: event.target.value })
+                            }
+                            placeholder={t('console.models.faqAnswer')}
+                          />
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className='grid gap-3 sm:grid-cols-2'>
+                    <div>
+                      <Label htmlFor='model-seo-title'>{t('console.models.seoTitle')}</Label>
+                      <Input
+                        id='model-seo-title'
+                        value={docForm.seoTitle}
+                        onChange={(event) =>
+                          setDocForm((current) => ({ ...current, seoTitle: event.target.value }))
+                        }
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor='model-seo-keywords'>{t('console.models.seoKeywords')}</Label>
+                      <Input
+                        id='model-seo-keywords'
+                        value={docForm.seoKeywords}
+                        onChange={(event) =>
+                          setDocForm((current) => ({ ...current, seoKeywords: event.target.value }))
+                        }
+                        placeholder={t('console.models.seoKeywordsPlaceholder')}
+                      />
+                    </div>
+                    <div className='sm:col-span-2'>
+                      <Label htmlFor='model-seo-description'>
+                        {t('console.models.seoDescription')}
+                      </Label>
+                      <Textarea
+                        id='model-seo-description'
+                        rows={2}
+                        value={docForm.seoDescription}
+                        onChange={(event) =>
+                          setDocForm((current) => ({
+                            ...current,
+                            seoDescription: event.target.value,
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
           <DialogFooter>
             <Button variant='outline' size='sm' onClick={() => setDialogOpen(false)}>
               {t('common.cancel')}
             </Button>
-            <Button size='sm' onClick={save} disabled={saving || !form.name.trim()}>
+            <Button
+              size='sm'
+              onClick={() => void save()}
+              disabled={saving || docLoading || !form.name.trim()}
+            >
               {saving ? <Loader2 className='size-3.5 animate-spin' /> : null}
               {t('common.save')}
             </Button>

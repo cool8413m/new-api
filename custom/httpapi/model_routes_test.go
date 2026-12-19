@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	customstore "github.com/QuantumNous/new-api/custom/store"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
@@ -25,7 +26,7 @@ func setupModelRouteTestDB(t *testing.T) *gorm.DB {
 	dsn := fmt.Sprintf("file:model_routes_%d_%d?mode=memory&cache=shared", time.Now().UnixNano(), modelRouteTestDBSeq.Add(1))
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	require.NoError(t, err)
-	require.NoError(t, db.AutoMigrate(&model.Channel{}, &model.Ability{}))
+	require.NoError(t, db.AutoMigrate(&model.Channel{}, &model.Ability{}, &customstore.CustomSetting{}))
 	model.DB = db
 	t.Cleanup(func() {
 		if sqlDB, err := db.DB(); err == nil {
@@ -35,6 +36,40 @@ func setupModelRouteTestDB(t *testing.T) *gorm.DB {
 		common.SetDatabaseTypes(previousMain, previousLog)
 	})
 	return db
+}
+
+func TestModelDocRoundTrip(t *testing.T) {
+	_ = setupModelRouteTestDB(t)
+	doc, err := normalizeModelDoc(modelDocPayload{
+		ModelName: "gpt-4o",
+		Content:   " ## Overview\n\nUse `gpt-4o` for multimodal tasks. ",
+		Examples: []modelDocExample{{
+			Title:    "Chat request",
+			Language: "curl",
+			Code:     `curl /v1/chat/completions -d '{"model":"gpt-4o"}'`,
+		}},
+		SeoTitle:       "GPT-4o API",
+		SeoDescription: "Call GPT-4o through the gateway.",
+		SeoKeywords:    "gpt-4o, multimodal",
+		GeoSummary:     "GPT-4o is a multimodal model.",
+		FAQ: []modelDocFAQ{{
+			Question: "What is GPT-4o?",
+			Answer:   "A multimodal model.",
+		}},
+	})
+	require.NoError(t, err)
+	saved, err := saveModelDoc(doc)
+	require.NoError(t, err)
+	require.NotZero(t, saved.UpdatedAt)
+
+	docs, err := loadModelDocs()
+	require.NoError(t, err)
+	loaded, ok := docs["gpt-4o"]
+	require.True(t, ok)
+	assert.Equal(t, "## Overview\n\nUse `gpt-4o` for multimodal tasks.", loaded.Content)
+	assert.Equal(t, "GPT-4o API", loaded.SeoTitle)
+	require.Len(t, loaded.Examples, 1)
+	require.Len(t, loaded.FAQ, 1)
 }
 
 func TestModelRouteSyncHandlesPrefixedUpstreams(t *testing.T) {

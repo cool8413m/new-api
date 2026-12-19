@@ -1,4 +1,4 @@
-import { getPublicPricing } from '@/lib/public-data'
+import { getPublicModelDocs, getPublicPricing } from '@/lib/public-data'
 import { readSeoConfig, siteOrigin } from '@/lib/seo/store'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +12,7 @@ export async function GET() {
   }
 
   const origin = siteOrigin(config)
-  const models = await getPublicPricing()
+  const [models, docs] = await Promise.all([getPublicPricing(), getPublicModelDocs()])
   const lines: string[] = []
 
   lines.push(`# ${config.site.name}`)
@@ -28,8 +28,9 @@ export async function GET() {
   lines.push('## Models')
   lines.push('')
   for (const model of models.slice(0, 12)) {
+    const doc = docs[model.name]
     lines.push(
-      `- [${model.name}](${origin}/en/pricing/${model.id}): ${model.provider} — $${model.input.toFixed(2)} input / $${model.output.toFixed(2)} output per 1M tokens. ${model.description}`
+      `- [${model.name}](${origin}/en/models/${model.id}): ${model.provider} · $${model.input.toFixed(2)} input / $${model.output.toFixed(2)} output per 1M tokens. ${doc?.geo_summary || doc?.seo_description || model.description}`
     )
   }
   lines.push('')

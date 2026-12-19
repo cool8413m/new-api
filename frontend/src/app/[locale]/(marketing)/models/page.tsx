@@ -6,6 +6,7 @@ import { isLocale, type Locale } from '@/i18n/config'
 import { getMessages } from '@/i18n/messages'
 import { getPublicPricing } from '@/lib/public-data'
 import { pageMetadata } from '@/lib/seo/page-metadata'
+import { readSeoConfig, siteOrigin } from '@/lib/seo/store'
 
 export async function generateMetadata(props: {
   params: Promise<{ locale: string }>
@@ -24,6 +25,9 @@ export async function generateMetadata(props: {
 export default async function Page(props: { params: Promise<{ locale: string }> }) {
   const { locale } = await props.params
   if (!isLocale(locale)) notFound()
-  const models = await getPublicPricing({ fallback: false })
-  return <ModelsCatalogPage locale={locale} models={models} />
+  const [models, seoConfig] = await Promise.all([
+    getPublicPricing({ fallback: false }),
+    readSeoConfig(),
+  ])
+  return <ModelsCatalogPage locale={locale} models={models} origin={siteOrigin(seoConfig)} />
 }

@@ -2,6 +2,28 @@ import 'server-only'
 
 import { cache } from 'react'
 
+export type PublicModelExample = {
+  title: string
+  language: string
+  code: string
+}
+
+export type PublicModelFAQ = {
+  question: string
+  answer: string
+}
+
+export type PublicModelDoc = {
+  model_name: string
+  content: string
+  examples: PublicModelExample[]
+  seo_title: string
+  seo_description: string
+  seo_keywords: string
+  geo_summary: string
+  faq: PublicModelFAQ[]
+}
+
 export type PublicModel = {
   id: string
   name: string
@@ -15,6 +37,7 @@ export type PublicModel = {
   tags: string[]
   groups: string[]
   endpoints: string[]
+  doc?: PublicModelDoc
 }
 
 export type PublicStatus = {
@@ -290,6 +313,51 @@ export async function getPublicPricing(options?: { fallback?: boolean }): Promis
   }
 
   return models.length ? models : allowFallback ? fallbackModels : []
+}
+
+export async function getPublicModelDocs(): Promise<Record<string, PublicModelDoc>> {
+  const payload = asRecord(await fetchJson('/api/custom/public/model-docs'))
+  const items = asRecord(asRecord(payload?.data)?.items)
+  if (!items) return {}
+  const docs: Record<string, PublicModelDoc> = {}
+  for (const [key, raw] of Object.entries(items)) {
+    const record = asRecord(raw)
+    if (!record) continue
+    const modelName = asString(record.model_name, key)
+    if (!modelName) continue
+    const examples = Array.isArray(record.examples)
+      ? record.examples
+          .map((item) => asRecord(item))
+          .filter((item): item is Record<string, unknown> => Boolean(item))
+          .map((item) => ({
+            title: asString(item.title),
+            language: asString(item.language),
+            code: asString(item.code),
+          }))
+          .filter((item) => item.title || item.language || item.code)
+      : []
+    const faq = Array.isArray(record.faq)
+      ? record.faq
+          .map((item) => asRecord(item))
+          .filter((item): item is Record<string, unknown> => Boolean(item))
+          .map((item) => ({
+            question: asString(item.question),
+            answer: asString(item.answer),
+          }))
+          .filter((item) => item.question || item.answer)
+      : []
+    docs[modelName] = {
+      model_name: modelName,
+      content: asString(record.content),
+      examples,
+      seo_title: asString(record.seo_title),
+      seo_description: asString(record.seo_description),
+      seo_keywords: asString(record.seo_keywords),
+      geo_summary: asString(record.geo_summary),
+      faq,
+    }
+  }
+  return docs
 }
 
 export async function getPublicRankings(): Promise<RankingRow[]> {

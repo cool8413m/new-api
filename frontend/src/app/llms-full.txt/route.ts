@@ -1,4 +1,4 @@
-import { getPublicPricing } from '@/lib/public-data'
+import { getPublicModelDocs, getPublicPricing } from '@/lib/public-data'
 import { readSeoConfig, siteOrigin } from '@/lib/seo/store'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +12,7 @@ export async function GET() {
   }
 
   const origin = siteOrigin(config)
-  const models = await getPublicPricing()
+  const [models, docs] = await Promise.all([getPublicPricing(), getPublicModelDocs()])
   const lines: string[] = []
 
   lines.push(`# ${config.site.name} — full context`)
@@ -36,7 +36,10 @@ export async function GET() {
   lines.push('## Model catalog')
   lines.push('')
   for (const model of models) {
+    const doc = docs[model.name]
     lines.push(`### ${model.name}`)
+    lines.push('')
+    lines.push(`URL: ${origin}/en/models/${model.id}`)
     lines.push('')
     lines.push(`Provider: ${model.provider}`)
     lines.push('')
@@ -46,8 +49,23 @@ export async function GET() {
     lines.push('')
     lines.push(`Context: ${model.context}. Endpoints: ${model.endpoints.join(', ')}.`)
     lines.push('')
-    lines.push(model.description)
+    lines.push(doc?.seo_description || model.description)
     lines.push('')
+    if (doc?.geo_summary) {
+      lines.push(`Summary: ${doc.geo_summary}`)
+      lines.push('')
+    }
+    if (doc?.content) {
+      lines.push(doc.content)
+      lines.push('')
+    }
+    for (const item of doc?.faq ?? []) {
+      if (!item.question || !item.answer) continue
+      lines.push(`**Q: ${item.question}**`)
+      lines.push('')
+      lines.push(`A: ${item.answer}`)
+      lines.push('')
+    }
   }
   lines.push('## Citation')
   lines.push('')

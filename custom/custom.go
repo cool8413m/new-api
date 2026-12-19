@@ -52,6 +52,8 @@ func InitRoutes(router *gin.Engine) {
 
 		group.GET("/model-routes", customhttp.GetModelRoute)
 		group.PUT("/model-routes", customhttp.SaveModelRoute)
+		group.GET("/model-docs", customhttp.GetModelDoc)
+		group.PUT("/model-docs", customhttp.SaveModelDoc)
 
 		group.GET("/error-catalog", customhttp.GetErrorCatalog)
 		group.GET("/error-rules", customhttp.ListErrorRules)
@@ -108,6 +110,7 @@ func InitRoutes(router *gin.Engine) {
 		group.POST("/storage/jobs/:id/retry", customhttp.RetryTransferJob)
 		group.GET("/storage/stats", customhttp.GetStorageStats)
 	}
+	router.GET("/api/custom/public/model-docs", middleware.DisableCache(), customhttp.GetPublicModelDocs)
 	router.GET("/assets/:id", customhttp.ServePublicAsset)
 	router.GET("/custom/metrics", middleware.DisableCache(), customhttp.ServeMetrics)
 }

@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowUpRight, Check, Cpu, Gauge, Layers, Timer } from 'lucid
 import Link from 'next/link'
 
 import { Sparkline } from '@/components/charts/sparkline'
+import { MarkdownDoc } from '@/components/markdown-doc'
 import { ProviderMark } from '@/components/provider-mark'
 import { Badge, StatusDot } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,42 @@ export function ModelDetail(props: {
   const messages = getMessages(props.locale)
   const t = (key: string) => messages[key] ?? key
   const basePath = props.basePath ?? 'pricing'
+  const doc = props.model.doc
+  const faq = doc?.faq.filter((item) => item.question && item.answer) ?? []
+  const productLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: props.model.name,
+    sku: props.model.name,
+    description: doc?.seo_description || props.model.description,
+    keywords: doc?.seo_keywords || undefined,
+    brand: { '@type': 'Brand', name: props.model.provider },
+    offers: {
+      '@type': 'Offer',
+      price: props.model.input,
+      priceCurrency: 'USD',
+      description: 'Input price per one million tokens',
+      availability: 'https://schema.org/OnlineOnly',
+    },
+  }
+  const jsonLd =
+    faq.length > 0
+      ? [
+          productLd,
+          {
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: faq.map((item) => ({
+              '@type': 'Question',
+              name: item.question,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.answer,
+              },
+            })),
+          },
+        ]
+      : productLd
   const seed = seeded(props.model.id)
   const latency = 240 + (seed % 480)
   const throughput = 42 + (seed % 90)
@@ -85,6 +122,44 @@ export function ModelDetail(props: {
         <PriceCard label={t('pricing.cache')} value={props.model.cache} suffix='/ 1M' muted />
       </div>
 
+      {doc?.content ? (
+        <Card className='mt-4'>
+          <CardHeader>
+            <CardTitle>{t('models.documentation')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <MarkdownDoc content={doc.content} />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {doc?.geo_summary || faq.length > 0 ? (
+        <Card className='mt-4'>
+          <CardHeader>
+            <CardTitle>{t('models.faq')}</CardTitle>
+          </CardHeader>
+          <CardContent className='space-y-4'>
+            {doc?.geo_summary ? (
+              <p className='rounded-sm border border-accent/20 bg-accent/5 p-4 text-[12.5px] leading-7 text-muted'>
+                {doc.geo_summary}
+              </p>
+            ) : null}
+            {faq.length > 0 ? (
+              <div className='space-y-4'>
+                {faq.map((item, index) => (
+                  <div key={index} className='border-t border-line/70 pt-4 first:border-0 first:pt-0'>
+                    <h3 className='text-[13px] font-medium text-ink'>{item.question}</h3>
+                    <p className='mt-1.5 whitespace-pre-wrap text-[12.5px] leading-7 text-muted'>
+                      {item.answer}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
       <div className='mt-4 grid gap-4 lg:grid-cols-[1.4fr_0.6fr]'>
         <Card>
           <CardHeader>
@@ -123,43 +198,50 @@ export function ModelDetail(props: {
         </Card>
       </div>
 
-      <Card className='mt-4 overflow-hidden'>
-        <CardHeader>
-          <div>
-            <CardTitle>{t('pricing.apiExample')}</CardTitle>
-            <p className='mt-1 text-[12px] text-muted'>OpenAI-compatible · streaming supported</p>
-          </div>
-        </CardHeader>
-        <pre className='overflow-x-auto border-t border-line bg-[#0d1210] px-5 py-4 text-[11.5px] leading-7 text-[#c9d5ce]'>
-          <code>{`curl https://your-gateway.example.com/v1/chat/completions \\
+      {doc?.examples && doc.examples.length > 0 ? (
+        <div className='mt-4 space-y-4'>
+          {doc.examples.map((example, index) => (
+            <Card key={index} className='overflow-hidden'>
+              <CardHeader>
+                <div>
+                  <CardTitle>{example.title || t('models.examples')}</CardTitle>
+                  {example.language ? (
+                    <p className='mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-subtle'>
+                      {example.language}
+                    </p>
+                  ) : null}
+                </div>
+              </CardHeader>
+              <pre className='overflow-x-auto border-t border-line bg-[#0d1210] px-5 py-4 text-[11.5px] leading-7 text-[#c9d5ce]'>
+                <code>{example.code}</code>
+              </pre>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card className='mt-4 overflow-hidden'>
+          <CardHeader>
+            <div>
+              <CardTitle>{t('pricing.apiExample')}</CardTitle>
+              <p className='mt-1 text-[12px] text-muted'>OpenAI-compatible · streaming supported</p>
+            </div>
+          </CardHeader>
+          <pre className='overflow-x-auto border-t border-line bg-[#0d1210] px-5 py-4 text-[11.5px] leading-7 text-[#c9d5ce]'>
+            <code>{`curl https://your-gateway.example.com/v1/chat/completions \\
   -H "Authorization: Bearer $NEW_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "model": "${props.model.id}",
+    "model": "${props.model.name}",
     "messages": [{ "role": "user", "content": "Hello" }],
     "stream": true
   }'`}</code>
-        </pre>
-      </Card>
+          </pre>
+        </Card>
+      )}
 
       <script
         type='application/ld+json'
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'Product',
-            name: props.model.name,
-            description: props.model.description,
-            brand: { '@type': 'Brand', name: props.model.provider },
-            offers: {
-              '@type': 'Offer',
-              price: props.model.input,
-              priceCurrency: 'USD',
-              description: 'Input price per one million tokens',
-              availability: 'https://schema.org/OnlineOnly',
-            },
-          }),
-        }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
       {props.related.length > 0 ? (

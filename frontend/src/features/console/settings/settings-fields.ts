@@ -20,8 +20,8 @@ export type SettingsSection = {
 }
 
 const yesNoOptions = [
-  { value: 'true', label: 'Enabled' },
-  { value: 'false', label: 'Disabled' },
+  { value: 'true', label: 'common.enabled' },
+  { value: 'false', label: 'common.disabled' },
 ]
 
 export const settingsSections: SettingsSection[] = [

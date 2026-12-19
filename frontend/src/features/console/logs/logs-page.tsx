@@ -159,8 +159,8 @@ export function LogsPage(props: { initialTab?: string } = {}) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value='all'>{t('common.status')}: {t('common.all')}</SelectItem>
-              <SelectItem value='success'>Success</SelectItem>
-              <SelectItem value='error'>Error</SelectItem>
+              <SelectItem value='success'>{t('console.logs.statusSuccess')}</SelectItem>
+              <SelectItem value='error'>{t('console.logs.statusError')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -219,7 +219,7 @@ export function LogsPage(props: { initialTab?: string } = {}) {
                     <TableCell className='text-right'>
                       <span className={cn('inline-flex items-center gap-1.5 text-[10px]', success ? 'text-success' : 'text-danger')}>
                         <StatusDot tone={success ? 'success' : 'danger'} />
-                        {success ? 'success' : 'error'}
+                        {success ? t('console.logs.statusSuccess') : t('console.logs.statusError')}
                       </span>
                     </TableCell>
                   </TableRow>

@@ -38,6 +38,7 @@ import { useI18n } from '@/i18n/provider'
 import { useRemote } from '@/lib/use-remote'
 import { useAuthStore } from '@/stores/auth'
 
+import { ChannelTypeSelect, channelTypeLabel } from './channel-types'
 import { MultiKeyManager } from './multi-key-manager'
 
 type Channel = {
@@ -332,7 +333,9 @@ export function ChannelsPage() {
                   </TableCell>
                   <TableCell>
                     <div className='flex flex-wrap gap-1'>
-                      <Badge variant='outline'>type {channel.type}</Badge>
+                      <Badge variant='outline'>
+                        {channelTypeLabel(t, channel.type)} ({channel.type})
+                      </Badge>
                       {channel.channel_info?.is_multi_key ? (
                         <Badge variant='accent'>
                           {t('console.channels.multiKeySize')}{' '}
@@ -411,7 +414,11 @@ export function ChannelsPage() {
             <div className='grid gap-3 sm:grid-cols-3'>
               <div>
                 <Label htmlFor='channel-type'>{t('console.channels.type')}</Label>
-                <Input id='channel-type' type='number' value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value })} />
+                <ChannelTypeSelect
+                  id='channel-type'
+                  value={form.type}
+                  onValueChange={(value) => setForm({ ...form, type: value })}
+                />
               </div>
               <div>
                 <Label htmlFor='channel-priority'>{t('console.channels.priority')}</Label>

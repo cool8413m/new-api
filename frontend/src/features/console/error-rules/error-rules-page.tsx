@@ -39,6 +39,7 @@ import { useI18n } from '@/i18n/provider'
 import { api } from '@/lib/api'
 import { useRemote } from '@/lib/use-remote'
 import { formatDate } from '@/lib/utils'
+import { ChannelTypeSelect } from '@/features/console/channels/channel-types'
 
 type SettingEntry = {
   key: string
@@ -199,6 +200,12 @@ export function ErrorRulesPage(props: { locale: Locale }) {
     const item = catalogRemote.data.items.find((entry) => entry.code === code)
     if (!item) return code
     return item.messages[locale] ?? item.messages.en ?? code
+  }
+
+  function enumLabel(prefix: string, value: string) {
+    const key = `${prefix}.${value}`
+    const label = t(key)
+    return label === key ? value : label
   }
 
   function refreshAll() {
@@ -422,10 +429,11 @@ export function ErrorRulesPage(props: { locale: Locale }) {
               </div>
               <div>
                 <Label>{t('console.errorRules.preview.channelType')}</Label>
-                <Input
+                <ChannelTypeSelect
+                  allowAny
                   value={previewForm.channel_type}
-                  onChange={(event) =>
-                    setPreviewForm((current) => ({ ...current, channel_type: event.target.value }))
+                  onValueChange={(value) =>
+                    setPreviewForm((current) => ({ ...current, channel_type: value }))
                   }
                 />
               </div>
@@ -461,7 +469,9 @@ export function ErrorRulesPage(props: { locale: Locale }) {
               <div className='rounded-sm border border-accent/20 bg-accent/5 p-3 text-[11.5px]'>
                 <div className='flex flex-wrap items-center gap-2'>
                   <Badge variant='accent'>{previewResult.code}</Badge>
-                  <Badge variant='outline'>{previewResult.category}</Badge>
+                  <Badge variant='outline'>
+                    {enumLabel('console.errorRules.category', previewResult.category)}
+                  </Badge>
                   <Badge variant={previewResult.retryable ? 'warning' : 'default'}>
                     {previewResult.retryable ? t('common.enabled') : t('console.errorRules.preview.noRetry')}
                   </Badge>
@@ -683,7 +693,11 @@ export function ErrorRulesPage(props: { locale: Locale }) {
               <Select
                 value={ruleDraft.scope}
                 onValueChange={(value) =>
-                  setRuleDraft((current) => ({ ...current, scope: value }))
+                  setRuleDraft((current) => ({
+                    ...current,
+                    scope: value,
+                    scope_value: value === current.scope ? current.scope_value : '',
+                  }))
                 }
               >
                 <SelectTrigger>
@@ -700,13 +714,22 @@ export function ErrorRulesPage(props: { locale: Locale }) {
             </div>
             <div>
               <Label>{t('console.errorRules.rules.scopeValue')}</Label>
-              <Input
-                value={ruleDraft.scope_value}
-                disabled={ruleDraft.scope === 'global'}
-                onChange={(event) =>
-                  setRuleDraft((current) => ({ ...current, scope_value: event.target.value }))
-                }
-              />
+              {ruleDraft.scope === 'channel_type' ? (
+                <ChannelTypeSelect
+                  value={ruleDraft.scope_value}
+                  onValueChange={(value) =>
+                    setRuleDraft((current) => ({ ...current, scope_value: value }))
+                  }
+                />
+              ) : (
+                <Input
+                  value={ruleDraft.scope_value}
+                  disabled={ruleDraft.scope === 'global'}
+                  onChange={(event) =>
+                    setRuleDraft((current) => ({ ...current, scope_value: event.target.value }))
+                  }
+                />
+              )}
             </div>
             <div>
               <Label>{t('console.errorRules.rules.matchType')}</Label>
@@ -742,9 +765,14 @@ export function ErrorRulesPage(props: { locale: Locale }) {
                 <SelectContent>
                   {catalogOptions.map((code) => (
                     <SelectItem key={code} value={code}>
-                      {code}
+                      {catalogMessage(code)}
                     </SelectItem>
                   ))}
+                  {ruleDraft.target_code && !catalogOptions.includes(ruleDraft.target_code) ? (
+                    <SelectItem value={ruleDraft.target_code}>
+                      {catalogMessage(ruleDraft.target_code)}
+                    </SelectItem>
+                  ) : null}
                 </SelectContent>
               </Select>
             </div>

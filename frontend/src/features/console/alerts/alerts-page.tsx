@@ -205,6 +205,18 @@ export function AlertsPage(props: { locale: Locale }) {
     [catalogRemote.data.metrics]
   )
 
+  function enumLabel(prefix: string, value: string) {
+    const key = `${prefix}.${value}`
+    const label = t(key)
+    return label === key ? value : label
+  }
+
+  function metricDescription(key: string) {
+    const label = enumLabel('console.alerts.metricDesc', key)
+    if (label !== key) return label
+    return metricLabels.get(key)?.description ?? ''
+  }
+
   function settingValue(entry: SettingEntry) {
     return settingsDraft[entry.key] ?? entry.value
   }
@@ -466,14 +478,18 @@ export function AlertsPage(props: { locale: Locale }) {
                   <TableRow key={rule.id}>
                     <TableCell className='pl-5'>
                       <div className='font-medium text-[11.5px]'>{rule.name}</div>
-                      <div className='font-mono text-[10px] text-subtle'>{rule.metric}</div>
+                      <div className='text-[10px] text-subtle' title={rule.metric}>
+                        {enumLabel('console.alerts.metric', rule.metric)}
+                      </div>
                     </TableCell>
-                    <TableCell className='font-mono text-[10.5px]'>
-                      {rule.operator} {rule.threshold}
+                    <TableCell className='text-[10.5px]'>
+                      {enumLabel('console.alerts.operator', rule.operator)} {rule.threshold}
                     </TableCell>
                     <TableCell className='text-[11px]'>{rule.duration_seconds}s</TableCell>
                     <TableCell>
-                      <Badge variant={severityVariant(rule.severity)}>{rule.severity}</Badge>
+                      <Badge variant={severityVariant(rule.severity)}>
+                        {enumLabel('console.alerts.severity', rule.severity)}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <Badge variant={rule.enabled ? 'success' : 'default'}>
@@ -549,14 +565,18 @@ export function AlertsPage(props: { locale: Locale }) {
                 eventsRemote.data.items.map((event) => (
                   <TableRow key={event.id}>
                     <TableCell className='pl-5'>
-                      <Badge variant={severityVariant(event.severity)}>{event.severity}</Badge>
+                      <Badge variant={severityVariant(event.severity)}>
+                        {enumLabel('console.alerts.severity', event.severity)}
+                      </Badge>
                     </TableCell>
                     <TableCell className='text-[11.5px]'>{event.rule_name}</TableCell>
                     <TableCell className='max-w-[360px] truncate text-[10.5px] text-muted' title={event.message}>
                       {event.message}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={event.status === 'firing' ? 'warning' : 'success'}>{event.status}</Badge>
+                      <Badge variant={event.status === 'firing' ? 'warning' : 'success'}>
+                        {enumLabel('console.alerts.eventStatus', event.status)}
+                      </Badge>
                       {event.acked_at > 0 ? (
                         <span className='ml-1 text-[9.5px] text-subtle'>{t('console.alerts.events.acked')}</span>
                       ) : null}
@@ -612,7 +632,9 @@ export function AlertsPage(props: { locale: Locale }) {
                 channelsRemote.data.items.map((channel) => (
                   <TableRow key={channel.id}>
                     <TableCell className='pl-5 text-[11.5px]'>{channel.name}</TableCell>
-                    <TableCell className='text-[11px]'>{channel.type}</TableCell>
+                    <TableCell className='text-[11px]'>
+                      {enumLabel('console.alerts.channelType', channel.type)}
+                    </TableCell>
                     <TableCell className='max-w-[320px] truncate font-mono text-[10px] text-subtle'>
                       {channel.email || channel.webhook_url || channel.bark_url || channel.gotify_url || '-'}
                     </TableCell>
@@ -670,13 +692,13 @@ export function AlertsPage(props: { locale: Locale }) {
                 <SelectContent>
                   {catalogRemote.data.metrics.map((metric) => (
                     <SelectItem key={metric.key} value={metric.key}>
-                      {metric.key}
+                      {enumLabel('console.alerts.metric', metric.key)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <p className='mt-1 text-[10px] text-subtle'>
-                {metricLabels.get(ruleDraft.metric)?.description}
+                {metricDescription(ruleDraft.metric)}
               </p>
             </div>
             <div>
@@ -691,7 +713,7 @@ export function AlertsPage(props: { locale: Locale }) {
                 <SelectContent>
                   {catalogRemote.data.operators.map((operator) => (
                     <SelectItem key={operator} value={operator}>
-                      {operator}
+                      {enumLabel('console.alerts.operator', operator)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -735,7 +757,7 @@ export function AlertsPage(props: { locale: Locale }) {
                     : ['info', 'warning', 'critical']
                   ).map((severity) => (
                     <SelectItem key={severity} value={severity}>
-                      {severity}
+                      {enumLabel('console.alerts.severity', severity)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -790,7 +812,7 @@ export function AlertsPage(props: { locale: Locale }) {
                 <SelectContent>
                   {channelTypes.map((type) => (
                     <SelectItem key={type} value={type}>
-                      {type}
+                      {enumLabel('console.alerts.channelType', type)}
                     </SelectItem>
                   ))}
                 </SelectContent>

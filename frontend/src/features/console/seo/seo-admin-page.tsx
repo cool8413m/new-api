@@ -40,7 +40,7 @@ import {
   type SeoConfig,
 } from '@/lib/seo/config'
 import { api } from '@/lib/api'
-import { locales, type Locale } from '@/i18n/config'
+import { localeNames, locales, type Locale } from '@/i18n/config'
 import { useI18n } from '@/i18n/provider'
 import { useAuthStore } from '@/stores/auth'
 import { cn, formatDate } from '@/lib/utils'
@@ -494,7 +494,7 @@ export function SeoAdminPage(props: { locale: Locale }) {
                         <SelectContent>
                           {FREQUENCIES.map((frequency) => (
                             <SelectItem key={frequency} value={frequency}>
-                              {frequency}
+                              {t(`seo.frequency.${frequency}`)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -534,7 +534,7 @@ export function SeoAdminPage(props: { locale: Locale }) {
                     <SelectContent>
                       {FREQUENCIES.map((frequency) => (
                         <SelectItem key={frequency} value={frequency}>
-                          {frequency}
+                          {t(`seo.frequency.${frequency}`)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -712,17 +712,17 @@ export function SeoAdminPage(props: { locale: Locale }) {
             <SeoSection title={t('seo.verification.analytics')} description='Privacy-respecting analytics can be enabled without changing the page code.'>
               <div className='grid gap-4 sm:grid-cols-2'>
                 <div>
-                  <Label>Provider</Label>
+                  <Label>{t('seo.verification.provider')}</Label>
                   <Select value={config.verification.analytics.provider || 'none'} onValueChange={(value) => update((draft) => { draft.verification.analytics.provider = value === 'none' ? '' : value })}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value='none'>None</SelectItem>
-                      <SelectItem value='ga4'>Google Analytics 4</SelectItem>
-                      <SelectItem value='plausible'>Plausible</SelectItem>
-                      <SelectItem value='umami'>Umami</SelectItem>
-                      <SelectItem value='clarity'>Microsoft Clarity</SelectItem>
+                      <SelectItem value='none'>{t('seo.analytics.none')}</SelectItem>
+                      <SelectItem value='ga4'>{t('seo.analytics.ga4')}</SelectItem>
+                      <SelectItem value='plausible'>{t('seo.analytics.plausible')}</SelectItem>
+                      <SelectItem value='umami'>{t('seo.analytics.umami')}</SelectItem>
+                      <SelectItem value='clarity'>{t('seo.analytics.clarity')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -774,7 +774,7 @@ export function SeoAdminPage(props: { locale: Locale }) {
                     <SelectContent>
                       {config.advanced.locales.map((locale) => (
                         <SelectItem key={locale} value={locale}>
-                          {locale}
+                          {localeNames[locale as Locale] ?? locale}
                         </SelectItem>
                       ))}
                     </SelectContent>

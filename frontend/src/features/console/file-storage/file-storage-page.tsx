@@ -39,6 +39,7 @@ import { useI18n } from '@/i18n/provider'
 import { api } from '@/lib/api'
 import { useRemote } from '@/lib/use-remote'
 import { formatDate, formatNumber } from '@/lib/utils'
+import { ChannelTypeSelect } from '@/features/console/channels/channel-types'
 
 type SettingEntry = {
   key: string
@@ -226,6 +227,12 @@ export function FileStoragePage(props: { locale: Locale }) {
     () => new Map(backendsRemote.data.items.map((backend) => [backend.id, backend.name])),
     [backendsRemote.data.items]
   )
+
+  function enumLabel(prefix: string, value: string) {
+    const key = `${prefix}.${value}`
+    const label = t(key)
+    return label === key ? value : label
+  }
 
   function settingValue(entry: SettingEntry) {
     return settingsDraft[entry.key] ?? entry.value
@@ -510,8 +517,12 @@ export function FileStoragePage(props: { locale: Locale }) {
                       <div className='font-medium'>{backend.name}</div>
                       <div className='max-w-[280px] truncate font-mono text-[10px] text-subtle'>{backend.endpoint}</div>
                     </TableCell>
-                    <TableCell className='text-[11px]'>{backend.provider}</TableCell>
-                    <TableCell className='text-[11px]'>{backend.region_label}</TableCell>
+                    <TableCell className='text-[11px]'>
+                      {enumLabel('console.fileStorage.provider', backend.provider)}
+                    </TableCell>
+                    <TableCell className='text-[11px]'>
+                      {enumLabel('console.fileStorage.region', backend.region_label)}
+                    </TableCell>
                     <TableCell className='font-mono text-[11px]'>{backend.bucket}</TableCell>
                     <TableCell>
                       <Badge variant={backend.enabled ? 'success' : 'default'}>
@@ -633,10 +644,12 @@ export function FileStoragePage(props: { locale: Locale }) {
                           {asset.artifact_key || '-'} · {formatBytes(asset.size)} · {asset.mime_type || '-'}
                         </div>
                       </TableCell>
-                      <TableCell className='text-[11px]'>{asset.direction}</TableCell>
+                      <TableCell className='text-[11px]'>
+                        {enumLabel('console.fileStorage.direction', asset.direction)}
+                      </TableCell>
                       <TableCell>
                         <Badge variant={asset.status === 'stored' ? 'success' : asset.status === 'failed' ? 'danger' : 'warning'}>
-                          {asset.status}
+                          {enumLabel('console.fileStorage.assetStatus', asset.status)}
                         </Badge>
                       </TableCell>
                       <TableCell className='text-right'>
@@ -692,7 +705,7 @@ export function FileStoragePage(props: { locale: Locale }) {
                       </TableCell>
                       <TableCell>
                         <Badge variant={job.status === 'succeeded' ? 'success' : job.status === 'failed' ? 'danger' : 'warning'}>
-                          {job.status}
+                          {enumLabel('console.fileStorage.jobStatus', job.status)}
                         </Badge>
                         {job.last_error ? (
                           <div className='mt-1 max-w-[180px] truncate text-[9.5px] text-danger' title={job.last_error}>
@@ -745,7 +758,7 @@ export function FileStoragePage(props: { locale: Locale }) {
                 <SelectContent>
                   {providerOptions.map((option) => (
                     <SelectItem key={option} value={option}>
-                      {option}
+                      {enumLabel('console.fileStorage.provider', option)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -885,7 +898,13 @@ export function FileStoragePage(props: { locale: Locale }) {
               <Label>{t('console.fileStorage.routes.matchType')}</Label>
               <Select
                 value={routeDraft.match_type}
-                onValueChange={(value) => setRouteDraft((current) => ({ ...current, match_type: value }))}
+                onValueChange={(value) =>
+                  setRouteDraft((current) => ({
+                    ...current,
+                    match_type: value,
+                    match_value: value === current.match_type ? current.match_value : '',
+                  }))
+                }
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -901,12 +920,21 @@ export function FileStoragePage(props: { locale: Locale }) {
             </div>
             <div>
               <Label>{t('console.fileStorage.routes.matchValue')}</Label>
-              <Textarea
-                className='min-h-10'
-                disabled={routeDraft.match_type === 'default'}
-                value={routeDraft.match_value}
-                onChange={(event) => setRouteDraft((current) => ({ ...current, match_value: event.target.value }))}
-              />
+              {routeDraft.match_type === 'channel_type' ? (
+                <ChannelTypeSelect
+                  value={routeDraft.match_value}
+                  onValueChange={(value) =>
+                    setRouteDraft((current) => ({ ...current, match_value: value }))
+                  }
+                />
+              ) : (
+                <Textarea
+                  className='min-h-10'
+                  disabled={routeDraft.match_type === 'default'}
+                  value={routeDraft.match_value}
+                  onChange={(event) => setRouteDraft((current) => ({ ...current, match_value: event.target.value }))}
+                />
+              )}
             </div>
             <div>
               <Label>{t('console.fileStorage.routes.backend')}</Label>

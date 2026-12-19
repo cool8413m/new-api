@@ -39,6 +39,7 @@ import { useI18n } from '@/i18n/provider'
 import { api } from '@/lib/api'
 import { useRemote } from '@/lib/use-remote'
 import { formatDate, formatNumber } from '@/lib/utils'
+import { ChannelTypeSelect } from '@/features/console/channels/channel-types'
 
 type SettingEntry = {
   key: string
@@ -152,6 +153,12 @@ export function QueuePage(props: { locale: Locale }) {
     () => settingsRemote.data.entries.filter((entry) => queueSettingKeys.has(entry.key)),
     [settingsRemote.data.entries]
   )
+
+  function enumLabel(prefix: string, value: string) {
+    const key = `${prefix}.${value}`
+    const label = t(key)
+    return label === key ? value : label
+  }
 
   function settingValue(entry: SettingEntry) {
     return settingsDraft[entry.key] ?? entry.value
@@ -442,7 +449,9 @@ export function QueuePage(props: { locale: Locale }) {
                       </div>
                     </TableCell>
                     <TableCell className='text-[11px]'>{task.platform}</TableCell>
-                    <TableCell className='text-[11px]'>{task.status}</TableCell>
+                    <TableCell className='text-[11px]'>
+                      {enumLabel('console.queue.taskStatus', task.status)}
+                    </TableCell>
                     <TableCell className='text-[11px]'>{formatDuration(task.age_seconds)}</TableCell>
                     <TableCell className='font-mono text-[11px]'>
                       {task.priority}
@@ -556,7 +565,13 @@ export function QueuePage(props: { locale: Locale }) {
               <Label>{t('console.queue.rules.matchType')}</Label>
               <Select
                 value={ruleDraft.match_type}
-                onValueChange={(value) => setRuleDraft((current) => ({ ...current, match_type: value }))}
+                onValueChange={(value) =>
+                  setRuleDraft((current) => ({
+                    ...current,
+                    match_type: value,
+                    match_value: value === current.match_type ? current.match_value : '',
+                  }))
+                }
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -572,12 +587,21 @@ export function QueuePage(props: { locale: Locale }) {
             </div>
             <div>
               <Label>{t('console.queue.rules.matchValue')}</Label>
-              <Textarea
-                className='min-h-10'
-                disabled={ruleDraft.match_type === 'default'}
-                value={ruleDraft.match_value}
-                onChange={(event) => setRuleDraft((current) => ({ ...current, match_value: event.target.value }))}
-              />
+              {ruleDraft.match_type === 'channel_type' ? (
+                <ChannelTypeSelect
+                  value={ruleDraft.match_value}
+                  onValueChange={(value) =>
+                    setRuleDraft((current) => ({ ...current, match_value: value }))
+                  }
+                />
+              ) : (
+                <Textarea
+                  className='min-h-10'
+                  disabled={ruleDraft.match_type === 'default'}
+                  value={ruleDraft.match_value}
+                  onChange={(event) => setRuleDraft((current) => ({ ...current, match_value: event.target.value }))}
+                />
+              )}
             </div>
             <div>
               <Label>{t('console.queue.rules.priority')}</Label>

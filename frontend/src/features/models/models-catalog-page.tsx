@@ -12,11 +12,23 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { localePath, type Locale } from '@/i18n/config'
 import { useI18n } from '@/i18n/provider'
+import { modelSlug, providerSlug } from '@/lib/model-path'
 import type { PublicModel } from '@/lib/public-data'
 import { cn } from '@/lib/utils'
 
 function endpointLabel(endpoint: string) {
   return endpoint.replace(/_/g, ' ')
+}
+
+function modelSeries(name: string) {
+  const leaf = name.toLowerCase().split('/').pop() ?? name.toLowerCase()
+  const head = leaf.split(/[-_.:]/)[0]
+  return head || 'other'
+}
+
+function seriesLabel(series: string) {
+  if (series.length <= 4) return series.toUpperCase()
+  return series.slice(0, 1).toUpperCase() + series.slice(1)
 }
 
 function FilterPills(props: {
@@ -66,12 +78,23 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
   const [provider, setProvider] = useState('all')
   const [group, setGroup] = useState('all')
   const [capability, setCapability] = useState('all')
+  const [series, setSeries] = useState('all')
   const [copied, setCopied] = useState<string | null>(null)
 
   const providers = useMemo(
     () => Array.from(new Set(props.models.map((model) => model.provider).filter(Boolean))).sort(),
     [props.models]
   )
+  const seriesOptions = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const model of props.models) {
+      const value = modelSeries(model.name)
+      counts.set(value, (counts.get(value) ?? 0) + 1)
+    }
+    return [...counts.entries()]
+      .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+      .map(([value]) => value)
+  }, [props.models])
   const groups = useMemo(
     () => Array.from(new Set(props.models.flatMap((model) => model.groups).filter(Boolean))).sort(),
     [props.models]
@@ -115,6 +138,7 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
       .filter((model) => {
         if (provider !== 'all' && model.provider !== provider) return false
         if (group !== 'all' && !model.groups.includes(group)) return false
+        if (series !== 'all' && modelSeries(model.name) !== series) return false
         if (
           capability !== 'all' &&
           !model.tags.includes(capability) &&
@@ -123,23 +147,34 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
           return false
         }
         if (!query) return true
-        return (
-          model.name.toLowerCase().includes(query) ||
-          model.provider.toLowerCase().includes(query) ||
-          model.description.toLowerCase().includes(query)
-        )
+        const searchable = [
+          model.name,
+          model.provider,
+          model.description,
+          modelSeries(model.name),
+          ...model.tags,
+          ...model.endpoints,
+        ]
+          .join(' ')
+          .toLowerCase()
+        return searchable.includes(query)
       })
       .sort((left, right) => left.name.localeCompare(right.name))
-  }, [capability, group, props.models, provider, search])
+  }, [capability, group, props.models, provider, search, series])
 
   const hasFilters =
-    search !== '' || provider !== 'all' || group !== 'all' || capability !== 'all'
+    search !== '' ||
+    provider !== 'all' ||
+    group !== 'all' ||
+    capability !== 'all' ||
+    series !== 'all'
 
   function resetFilters() {
     setSearch('')
     setProvider('all')
     setGroup('all')
     setCapability('all')
+    setSeries('all')
   }
 
   async function copyModelID(modelName: string) {
@@ -167,7 +202,9 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
       position: index + 1,
       name: model.name,
       description: model.description,
-      url: origin ? `${origin}/${props.locale}/models/${model.id}` : `/${props.locale}/models/${model.id}`,
+      url: origin
+        ? `${origin}/${props.locale}/models/${providerSlug(model.provider)}/${modelSlug(model.name)}`
+        : `/${props.locale}/models/${providerSlug(model.provider)}/${modelSlug(model.name)}`,
     })),
   }
 
@@ -314,6 +351,26 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
                   </div>
                   <div>
                     <p className='mb-2 text-[10px] font-medium text-muted'>
+                      {t('models.series')}
+                    </p>
+                    <FilterPills
+                      values={seriesOptions.map(seriesLabel)}
+                      selected={series === 'all' ? 'all' : seriesLabel(series)}
+                      allLabel={t('common.all')}
+                      onChange={(value) => {
+                        if (value === 'all') {
+                          setSeries('all')
+                          return
+                        }
+                        const matched = seriesOptions.find(
+                          (item) => seriesLabel(item) === value
+                        )
+                        setSeries(matched ?? 'all')
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <p className='mb-2 text-[10px] font-medium text-muted'>
                       {t('pricing.capability')}
                     </p>
                     <FilterPills
@@ -428,7 +485,10 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
                             ${model.input.toFixed(2)} / ${model.output.toFixed(2)} / 1M
                           </span>
                           <Link
-                            href={localePath(props.locale, `/models/${model.id}`)}
+                            href={localePath(
+                              props.locale,
+                              `/models/${providerSlug(model.provider)}/${modelSlug(model.name)}`
+                            )}
                             className='inline-flex items-center gap-1 text-[11px] text-accent hover:underline'
                           >
                             {t('common.details')}

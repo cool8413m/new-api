@@ -3,18 +3,40 @@ import { notFound } from 'next/navigation'
 
 import { ModelDetail } from '@/features/pricing/model-detail'
 import { isLocale, type Locale } from '@/i18n/config'
+import { modelSlug, providerSlug } from '@/lib/model-path'
 import { getPublicModelDocs, getPublicPricing } from '@/lib/public-data'
+import { readSeoConfig, siteOrigin } from '@/lib/seo/store'
+
+function findModel(
+  models: Awaited<ReturnType<typeof getPublicPricing>>,
+  slug: string[]
+) {
+  if (slug.length >= 2) {
+    const [provider, modelId] = slug
+    return models.find(
+      (item) =>
+        providerSlug(item.provider) === provider && modelSlug(item.name) === modelId
+    )
+  }
+  if (slug.length === 1) {
+    const modelId = slug[0]
+    return models.find(
+      (item) => item.id === modelId || modelSlug(item.name) === modelId
+    )
+  }
+  return undefined
+}
 
 export async function generateMetadata(props: {
-  params: Promise<{ locale: string; modelId: string }>
+  params: Promise<{ locale: string; slug: string[] }>
 }): Promise<Metadata> {
-  const { locale, modelId } = await props.params
+  const { locale, slug } = await props.params
   const safe: Locale = isLocale(locale) ? locale : 'en'
   const [models, docs] = await Promise.all([
     getPublicPricing({ fallback: false }),
-    getPublicModelDocs(),
+    getPublicModelDocs(safe),
   ])
-  const model = models.find((item) => item.id === modelId)
+  const model = findModel(models, slug)
   if (!model) return { title: 'Model not found' }
   const doc = docs[model.name]
   const title = doc?.seo_title?.trim() || `${model.name} · model details`
@@ -29,7 +51,9 @@ export async function generateMetadata(props: {
     title,
     description,
     keywords,
-    alternates: { canonical: `/${safe}/models/${model.id}` },
+    alternates: {
+      canonical: `/${safe}/models/${providerSlug(model.provider)}/${modelSlug(model.name)}`,
+    },
     openGraph: {
       title,
       description,
@@ -44,15 +68,16 @@ export async function generateMetadata(props: {
 }
 
 export default async function Page(props: {
-  params: Promise<{ locale: string; modelId: string }>
+  params: Promise<{ locale: string; slug: string[] }>
 }) {
-  const { locale, modelId } = await props.params
+  const { locale, slug } = await props.params
   if (!isLocale(locale)) notFound()
-  const [models, docs] = await Promise.all([
+  const [models, docs, seoConfig] = await Promise.all([
     getPublicPricing({ fallback: false }),
-    getPublicModelDocs(),
+    getPublicModelDocs(locale),
+    readSeoConfig(),
   ])
-  const model = models.find((item) => item.id === modelId)
+  const model = findModel(models, slug)
   if (!model) notFound()
   const doc = docs[model.name]
   const modelWithDoc = doc ? { ...model, doc } : model
@@ -68,6 +93,7 @@ export default async function Page(props: {
       model={modelWithDoc}
       related={related.length ? related : fallbackRelated}
       basePath='models'
+      origin={siteOrigin(seoConfig)}
     />
   )
 }

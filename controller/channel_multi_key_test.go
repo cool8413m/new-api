@@ -170,6 +170,20 @@ func TestUpdateChannelSwitchesSingleAndMultiKeyModes(t *testing.T) {
 	assert.Equal(t, []string{"sk-one", "sk-two", "sk-three"}, loaded.GetKeys())
 	assert.Empty(t, loaded.ChannelInfo.MultiKeyStatusList)
 
+	editModels := map[string]any{}
+	for key, value := range base {
+		editModels[key] = value
+	}
+	editModels["models"] = "test-model,test-model-2"
+	editModels["channel_info"] = map[string]any{"is_multi_key": true}
+	update(editModels)
+
+	loaded, err = model.GetChannelById(channel.Id, true)
+	require.NoError(t, err)
+	assert.True(t, loaded.ChannelInfo.IsMultiKey)
+	assert.Equal(t, "test-model,test-model-2", loaded.Models)
+	assert.Equal(t, []string{"sk-one", "sk-two", "sk-three"}, loaded.GetKeys())
+
 	toSingle := map[string]any{}
 	for key, value := range base {
 		toSingle[key] = value

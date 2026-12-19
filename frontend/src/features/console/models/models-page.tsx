@@ -45,7 +45,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { localePath } from '@/i18n/config'
+import { localeNames, localePath, locales, type Locale } from '@/i18n/config'
 import { useI18n } from '@/i18n/provider'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/utils'
@@ -96,20 +96,13 @@ const emptyForm: FormState = {
   status: '1',
 }
 
-type ModelDocExample = {
-  title: string
-  language: string
-  code: string
-}
-
 type ModelDocFaq = {
   question: string
   answer: string
 }
 
-type ModelDocState = {
+type ModelDocTranslation = {
   content: string
-  examples: ModelDocExample[]
   seoTitle: string
   seoDescription: string
   seoKeywords: string
@@ -117,10 +110,8 @@ type ModelDocState = {
   faq: ModelDocFaq[]
 }
 
-type ModelDocResponse = {
-  model_name: string
+type ModelDocLocaleResponse = {
   content?: string
-  examples?: ModelDocExample[]
   seo_title?: string
   seo_description?: string
   seo_keywords?: string
@@ -128,14 +119,44 @@ type ModelDocResponse = {
   faq?: ModelDocFaq[]
 }
 
-const emptyDocState: ModelDocState = {
+type ModelDocResponse = {
+  model_name: string
+  locales?: Record<string, ModelDocLocaleResponse>
+  content?: string
+  seo_title?: string
+  seo_description?: string
+  seo_keywords?: string
+  geo_summary?: string
+  faq?: ModelDocFaq[]
+}
+
+type ModelDocState = {
+  locales: Record<string, ModelDocTranslation>
+}
+
+const emptyDocTranslation: ModelDocTranslation = {
   content: '',
-  examples: [],
   seoTitle: '',
   seoDescription: '',
   seoKeywords: '',
   geoSummary: '',
   faq: [],
+}
+
+const emptyDocState: ModelDocState = { locales: {} }
+
+function normalizeDocLocale(input: ModelDocLocaleResponse | undefined): ModelDocTranslation {
+  return {
+    content: input?.content ?? '',
+    seoTitle: input?.seo_title ?? '',
+    seoDescription: input?.seo_description ?? '',
+    seoKeywords: input?.seo_keywords ?? '',
+    geoSummary: input?.geo_summary ?? '',
+    faq: (input?.faq ?? []).map((item) => ({
+      question: item.question ?? '',
+      answer: item.answer ?? '',
+    })),
+  }
 }
 
 const defaultTagOptions = ['reasoning', 'vision', 'tools', 'function-calling', 'image', 'audio', 'video', 'embedding']
@@ -159,6 +180,7 @@ export function ModelsPage() {
   const [deleteTarget, setDeleteTarget] = useState<ModelRow | null>(null)
   const [routeModel, setRouteModel] = useState<string | null>(null)
   const [docForm, setDocForm] = useState<ModelDocState>(emptyDocState)
+  const [docLocale, setDocLocale] = useState<Locale>(locale)
   const [docLoading, setDocLoading] = useState(false)
   const docRequestSeq = useRef(0)
 
@@ -192,12 +214,14 @@ export function ModelsPage() {
     for (const tag of parseTags(form.tags)) tags.add(tag)
     return [...tags].sort((left, right) => left.localeCompare(right))
   }, [allModels.data.items, form.tags, rows])
+  const currentDoc = docForm.locales[docLocale] ?? emptyDocTranslation
 
   function openCreate() {
     docRequestSeq.current += 1
     setEditing(null)
     setForm(emptyForm)
-    setDocForm({ ...emptyDocState, examples: [], faq: [] })
+    setDocForm({ locales: {} })
+    setDocLocale(locale)
     setDocLoading(false)
     setDialogOpen(true)
   }
@@ -213,29 +237,30 @@ export function ModelsPage() {
       rule: String(model.name_rule ?? 0),
       status: String(model.status ?? 1),
     })
-    setDocForm({ ...emptyDocState, examples: [], faq: [] })
+    setDocForm({ locales: {} })
+    setDocLocale(locale)
     setDocLoading(true)
     setDialogOpen(true)
     api
       .get<ModelDocResponse>(`/api/custom/model-docs?model=${encodeURIComponent(model.model_name)}`)
       .then((result) => {
         if (sequence !== docRequestSeq.current) return
-        setDocForm({
-          content: result.content ?? '',
-          examples: (result.examples ?? []).map((item) => ({
-            title: item.title ?? '',
-            language: item.language ?? '',
-            code: item.code ?? '',
-          })),
-          seoTitle: result.seo_title ?? '',
-          seoDescription: result.seo_description ?? '',
-          seoKeywords: result.seo_keywords ?? '',
-          geoSummary: result.geo_summary ?? '',
-          faq: (result.faq ?? []).map((item) => ({
-            question: item.question ?? '',
-            answer: item.answer ?? '',
-          })),
-        })
+        const nextLocales: Record<string, ModelDocTranslation> = {}
+        if (result.locales && Object.keys(result.locales).length > 0) {
+          for (const [key, value] of Object.entries(result.locales)) {
+            nextLocales[key] = normalizeDocLocale(value)
+          }
+        } else if (
+          result.content ||
+          result.seo_title ||
+          result.seo_description ||
+          result.seo_keywords ||
+          result.geo_summary ||
+          (result.faq && result.faq.length > 0)
+        ) {
+          nextLocales['zh-CN'] = normalizeDocLocale(result)
+        }
+        setDocForm({ locales: nextLocales })
       })
       .catch((caught) => {
         if (sequence !== docRequestSeq.current) return
@@ -247,50 +272,71 @@ export function ModelsPage() {
       })
   }
 
-  function addDocExample() {
+  function updateDocTranslation(localeKey: string, patch: Partial<ModelDocTranslation>) {
     setDocForm((current) => ({
       ...current,
-      examples: [...current.examples, { title: '', language: 'curl', code: '' }],
+      locales: {
+        ...current.locales,
+        [localeKey]: {
+          ...(current.locales[localeKey] ?? emptyDocTranslation),
+          ...patch,
+        },
+      },
     }))
   }
 
-  function updateDocExample(index: number, patch: Partial<ModelDocExample>) {
-    setDocForm((current) => ({
-      ...current,
-      examples: current.examples.map((item, itemIndex) =>
-        itemIndex === index ? { ...item, ...patch } : item
-      ),
-    }))
+  function addDocFaq(localeKey: string) {
+    setDocForm((current) => {
+      const translation = current.locales[localeKey] ?? emptyDocTranslation
+      return {
+        ...current,
+        locales: {
+          ...current.locales,
+          [localeKey]: {
+            ...translation,
+            faq: [...translation.faq, { question: '', answer: '' }],
+          },
+        },
+      }
+    })
   }
 
-  function removeDocExample(index: number) {
-    setDocForm((current) => ({
-      ...current,
-      examples: current.examples.filter((_, itemIndex) => itemIndex !== index),
-    }))
+  function updateDocFaq(
+    localeKey: string,
+    index: number,
+    patch: Partial<ModelDocFaq>
+  ) {
+    setDocForm((current) => {
+      const translation = current.locales[localeKey] ?? emptyDocTranslation
+      return {
+        ...current,
+        locales: {
+          ...current.locales,
+          [localeKey]: {
+            ...translation,
+            faq: translation.faq.map((item, itemIndex) =>
+              itemIndex === index ? { ...item, ...patch } : item
+            ),
+          },
+        },
+      }
+    })
   }
 
-  function addDocFaq() {
-    setDocForm((current) => ({
-      ...current,
-      faq: [...current.faq, { question: '', answer: '' }],
-    }))
-  }
-
-  function updateDocFaq(index: number, patch: Partial<ModelDocFaq>) {
-    setDocForm((current) => ({
-      ...current,
-      faq: current.faq.map((item, itemIndex) =>
-        itemIndex === index ? { ...item, ...patch } : item
-      ),
-    }))
-  }
-
-  function removeDocFaq(index: number) {
-    setDocForm((current) => ({
-      ...current,
-      faq: current.faq.filter((_, itemIndex) => itemIndex !== index),
-    }))
+  function removeDocFaq(localeKey: string, index: number) {
+    setDocForm((current) => {
+      const translation = current.locales[localeKey] ?? emptyDocTranslation
+      return {
+        ...current,
+        locales: {
+          ...current.locales,
+          [localeKey]: {
+            ...translation,
+            faq: translation.faq.filter((_, itemIndex) => itemIndex !== index),
+          },
+        },
+      }
+    })
   }
 
   async function save() {
@@ -312,24 +358,32 @@ export function ModelsPage() {
       } else {
         await api.post('/api/models/', payload)
       }
-      const hasDocContent =
-        docForm.content.trim() !== '' ||
-        docForm.examples.some((item) => item.title.trim() || item.code.trim()) ||
-        docForm.faq.some((item) => item.question.trim() || item.answer.trim()) ||
-        docForm.geoSummary.trim() !== '' ||
-        docForm.seoTitle.trim() !== '' ||
-        docForm.seoDescription.trim() !== '' ||
-        docForm.seoKeywords.trim() !== ''
-      if (editing || hasDocContent) {
+      const localesPayload: Record<string, ModelDocLocaleResponse> = {}
+      for (const [key, translation] of Object.entries(docForm.locales)) {
+        const faq = translation.faq.filter(
+          (item) => item.question.trim() !== '' || item.answer.trim() !== ''
+        )
+        const hasContent =
+          translation.content.trim() !== '' ||
+          translation.seoTitle.trim() !== '' ||
+          translation.seoDescription.trim() !== '' ||
+          translation.seoKeywords.trim() !== '' ||
+          translation.geoSummary.trim() !== '' ||
+          faq.length > 0
+        if (!hasContent) continue
+        localesPayload[key] = {
+          content: translation.content,
+          seo_title: translation.seoTitle,
+          seo_description: translation.seoDescription,
+          seo_keywords: translation.seoKeywords,
+          geo_summary: translation.geoSummary,
+          faq,
+        }
+      }
+      if (editing || Object.keys(localesPayload).length > 0) {
         await api.put('/api/custom/model-docs', {
           model_name: modelName,
-          content: docForm.content,
-          examples: docForm.examples,
-          seo_title: docForm.seoTitle,
-          seo_description: docForm.seoDescription,
-          seo_keywords: docForm.seoKeywords,
-          geo_summary: docForm.geoSummary,
-          faq: docForm.faq,
+          locales: localesPayload,
         })
       }
       toast.success(t('common.success'))
@@ -607,6 +661,10 @@ export function ModelsPage() {
                 </p>
               </div>
 
+              <div className='rounded-sm border border-accent/20 bg-accent/5 px-3 py-2.5 text-[10.5px] leading-5 text-muted'>
+                {t('console.models.docAutoHint')}
+              </div>
+
               <div className='flex items-center justify-between gap-3 rounded-sm border border-line bg-canvas/30 px-3 py-2.5'>
                 <div>
                   <p className='text-[11.5px] font-medium'>{t('console.models.pricingLinkTitle')}</p>
@@ -629,14 +687,36 @@ export function ModelsPage() {
                 </div>
               ) : (
                 <div className='space-y-4'>
+                  <div className='flex flex-wrap gap-1.5'>
+                    {locales.map((item) => (
+                      <button
+                        key={item}
+                        type='button'
+                        onClick={() => setDocLocale(item)}
+                        className={`rounded-full border px-2.5 py-1 text-[10.5px] transition-colors ${
+                          docLocale === item
+                            ? 'border-accent/50 bg-accent/10 text-accent'
+                            : 'border-line text-muted hover:border-accent/30 hover:text-ink'
+                        }`}
+                      >
+                        {localeNames[item]}
+                      </button>
+                    ))}
+                  </div>
+                  <p className='text-[10px] leading-4 text-subtle'>
+                    {t('console.models.docLocaleHint')}
+                  </p>
+
                   <div>
-                    <Label htmlFor='model-doc-content'>{t('console.models.docContent')}</Label>
+                    <Label htmlFor='model-doc-content'>
+                      {t('console.models.docContent')} · {localeNames[docLocale]}
+                    </Label>
                     <Textarea
                       id='model-doc-content'
                       rows={7}
-                      value={docForm.content}
+                      value={currentDoc.content}
                       onChange={(event) =>
-                        setDocForm((current) => ({ ...current, content: event.target.value }))
+                        updateDocTranslation(docLocale, { content: event.target.value })
                       }
                       placeholder={t('console.models.docContentPlaceholder')}
                       className='font-mono text-[11px]'
@@ -646,78 +726,14 @@ export function ModelsPage() {
                     </p>
                   </div>
 
-                  <div className='space-y-2'>
-                    <div className='flex items-center justify-between gap-2'>
-                      <Label>{t('console.models.examples')}</Label>
-                      <Button
-                        type='button'
-                        variant='outline'
-                        size='sm'
-                        className='h-7 px-2 text-[10px]'
-                        onClick={addDocExample}
-                      >
-                        <Plus className='size-3' />
-                        {t('console.models.addExample')}
-                      </Button>
-                    </div>
-                    {docForm.examples.length === 0 ? (
-                      <p className='text-[10px] leading-4 text-subtle'>
-                        {t('console.models.examplesEmpty')}
-                      </p>
-                    ) : (
-                      docForm.examples.map((example, index) => (
-                        <div
-                          key={index}
-                          className='space-y-2 rounded-sm border border-line bg-canvas/30 p-3'
-                        >
-                          <div className='grid gap-2 sm:grid-cols-[1fr_140px_32px]'>
-                            <Input
-                              value={example.title}
-                              onChange={(event) =>
-                                updateDocExample(index, { title: event.target.value })
-                              }
-                              placeholder={t('console.models.exampleTitle')}
-                            />
-                            <Input
-                              value={example.language}
-                              onChange={(event) =>
-                                updateDocExample(index, { language: event.target.value })
-                              }
-                              placeholder={t('console.models.exampleLanguage')}
-                            />
-                            <Button
-                              type='button'
-                              variant='ghost'
-                              size='sm'
-                              className='size-8 justify-self-end p-0 text-danger'
-                              aria-label={t('common.delete')}
-                              onClick={() => removeDocExample(index)}
-                            >
-                              <Trash2 className='size-3.5' />
-                            </Button>
-                          </div>
-                          <Textarea
-                            rows={4}
-                            value={example.code}
-                            onChange={(event) =>
-                              updateDocExample(index, { code: event.target.value })
-                            }
-                            placeholder={t('console.models.exampleCode')}
-                            className='min-h-24 font-mono text-[11px]'
-                          />
-                        </div>
-                      ))
-                    )}
-                  </div>
-
                   <div>
                     <Label htmlFor='model-geo-summary'>{t('console.models.geoSummary')}</Label>
                     <Textarea
                       id='model-geo-summary'
                       rows={3}
-                      value={docForm.geoSummary}
+                      value={currentDoc.geoSummary}
                       onChange={(event) =>
-                        setDocForm((current) => ({ ...current, geoSummary: event.target.value }))
+                        updateDocTranslation(docLocale, { geoSummary: event.target.value })
                       }
                     />
                     <p className='mt-1 text-[10px] leading-4 text-subtle'>
@@ -733,18 +749,18 @@ export function ModelsPage() {
                         variant='outline'
                         size='sm'
                         className='h-7 px-2 text-[10px]'
-                        onClick={addDocFaq}
+                        onClick={() => addDocFaq(docLocale)}
                       >
                         <Plus className='size-3' />
                         {t('console.models.addFaq')}
                       </Button>
                     </div>
-                    {docForm.faq.length === 0 ? (
+                    {currentDoc.faq.length === 0 ? (
                       <p className='text-[10px] leading-4 text-subtle'>
                         {t('console.models.faqEmpty')}
                       </p>
                     ) : (
-                      docForm.faq.map((item, index) => (
+                      currentDoc.faq.map((item, index) => (
                         <div
                           key={index}
                           className='space-y-2 rounded-sm border border-line bg-canvas/30 p-3'
@@ -753,7 +769,7 @@ export function ModelsPage() {
                             <Input
                               value={item.question}
                               onChange={(event) =>
-                                updateDocFaq(index, { question: event.target.value })
+                                updateDocFaq(docLocale, index, { question: event.target.value })
                               }
                               placeholder={t('console.models.faqQuestion')}
                             />
@@ -763,7 +779,7 @@ export function ModelsPage() {
                               size='sm'
                               className='size-8 justify-self-end p-0 text-danger'
                               aria-label={t('common.delete')}
-                              onClick={() => removeDocFaq(index)}
+                              onClick={() => removeDocFaq(docLocale, index)}
                             >
                               <Trash2 className='size-3.5' />
                             </Button>
@@ -772,7 +788,7 @@ export function ModelsPage() {
                             rows={2}
                             value={item.answer}
                             onChange={(event) =>
-                              updateDocFaq(index, { answer: event.target.value })
+                              updateDocFaq(docLocale, index, { answer: event.target.value })
                             }
                             placeholder={t('console.models.faqAnswer')}
                           />
@@ -786,9 +802,9 @@ export function ModelsPage() {
                       <Label htmlFor='model-seo-title'>{t('console.models.seoTitle')}</Label>
                       <Input
                         id='model-seo-title'
-                        value={docForm.seoTitle}
+                        value={currentDoc.seoTitle}
                         onChange={(event) =>
-                          setDocForm((current) => ({ ...current, seoTitle: event.target.value }))
+                          updateDocTranslation(docLocale, { seoTitle: event.target.value })
                         }
                       />
                     </div>
@@ -796,9 +812,9 @@ export function ModelsPage() {
                       <Label htmlFor='model-seo-keywords'>{t('console.models.seoKeywords')}</Label>
                       <Input
                         id='model-seo-keywords'
-                        value={docForm.seoKeywords}
+                        value={currentDoc.seoKeywords}
                         onChange={(event) =>
-                          setDocForm((current) => ({ ...current, seoKeywords: event.target.value }))
+                          updateDocTranslation(docLocale, { seoKeywords: event.target.value })
                         }
                         placeholder={t('console.models.seoKeywordsPlaceholder')}
                       />
@@ -810,12 +826,11 @@ export function ModelsPage() {
                       <Textarea
                         id='model-seo-description'
                         rows={2}
-                        value={docForm.seoDescription}
+                        value={currentDoc.seoDescription}
                         onChange={(event) =>
-                          setDocForm((current) => ({
-                            ...current,
+                          updateDocTranslation(docLocale, {
                             seoDescription: event.target.value,
-                          }))
+                          })
                         }
                       />
                     </div>

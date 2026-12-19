@@ -1412,7 +1412,7 @@ func UpdateChannel(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	if requestedMultiKey && strings.TrimSpace(requestedKey) == "" {
+	if requestedMultiKey && !originChannel.ChannelInfo.IsMultiKey && strings.TrimSpace(requestedKey) == "" {
 		common.ApiErrorMsg(c, "At least one API key is required for multi-key mode")
 		return
 	}

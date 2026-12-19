@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { localePath, type Locale } from '@/i18n/config'
 import { getMessages } from '@/i18n/messages'
+import { modelSlug, providerSlug } from '@/lib/model-path'
 import type { PublicModel } from '@/lib/public-data'
 
 function seeded(id: string) {
@@ -19,17 +20,127 @@ function seeded(id: string) {
   return hash
 }
 
+type GeneratedExample = {
+  title: string
+  language: string
+  code: string
+}
+
+function buildModelExamples(model: PublicModel, origin: string): GeneratedExample[] {
+  const base = (origin || 'https://your-gateway.example.com').replace(/\/$/, '')
+  const name = model.name
+  const endpoints = model.endpoints.length > 0 ? model.endpoints : ['openai']
+  const examples: GeneratedExample[] = []
+
+  if (endpoints.includes('openai')) {
+    examples.push({
+      title: 'OpenAI Chat Completions',
+      language: 'curl',
+      code: `curl ${base}/v1/chat/completions \\
+  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${name}",
+    "messages": [{ "role": "user", "content": "Hello" }],
+    "stream": false
+  }'`,
+    })
+  }
+  if (endpoints.includes('openai-response')) {
+    examples.push({
+      title: 'OpenAI Responses',
+      language: 'curl',
+      code: `curl ${base}/v1/responses \\
+  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${name}",
+    "input": "Hello"
+  }'`,
+    })
+  }
+  if (endpoints.includes('anthropic')) {
+    examples.push({
+      title: 'Anthropic Messages',
+      language: 'curl',
+      code: `curl ${base}/v1/messages \\
+  -H "x-api-key: $NEW_API_KEY" \\
+  -H "anthropic-version: 2023-06-01" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${name}",
+    "max_tokens": 1024,
+    "messages": [{ "role": "user", "content": "Hello" }]
+  }'`,
+    })
+  }
+  if (endpoints.includes('gemini')) {
+    examples.push({
+      title: 'Gemini generateContent',
+      language: 'curl',
+      code: `curl "${base}/v1beta/models/${encodeURIComponent(name)}:generateContent?key=$NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "contents": [{ "role": "user", "parts": [{ "text": "Hello" }] }]
+  }'`,
+    })
+  }
+  if (endpoints.includes('embeddings')) {
+    examples.push({
+      title: 'OpenAI Embeddings',
+      language: 'curl',
+      code: `curl ${base}/v1/embeddings \\
+  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "model": "${name}", "input": "Hello" }'`,
+    })
+  }
+  if (endpoints.includes('image-generation')) {
+    examples.push({
+      title: 'OpenAI Images',
+      language: 'curl',
+      code: `curl ${base}/v1/images/generations \\
+  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "model": "${name}", "prompt": "A minimal gateway control plane", "size": "1024x1024" }'`,
+    })
+  }
+  if (endpoints.includes('jina-rerank')) {
+    examples.push({
+      title: 'Rerank',
+      language: 'curl',
+      code: `curl ${base}/v1/rerank \\
+  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "model": "${name}", "query": "gateway", "documents": ["model routing", "billing"] }'`,
+    })
+  }
+  if (examples.length === 0) {
+    examples.push({
+      title: 'OpenAI Chat Completions',
+      language: 'curl',
+      code: `curl ${base}/v1/chat/completions \\
+  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "model": "${name}", "messages": [{ "role": "user", "content": "Hello" }] }'`,
+    })
+  }
+  return examples
+}
+
 export function ModelDetail(props: {
   locale: Locale
   model: PublicModel
   related: PublicModel[]
   basePath?: 'pricing' | 'models'
+  origin?: string
 }) {
   const messages = getMessages(props.locale)
   const t = (key: string) => messages[key] ?? key
   const basePath = props.basePath ?? 'pricing'
   const doc = props.model.doc
   const faq = doc?.faq.filter((item) => item.question && item.answer) ?? []
+  const examples = buildModelExamples(props.model, props.origin ?? '')
   const productLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -198,46 +309,31 @@ export function ModelDetail(props: {
         </Card>
       </div>
 
-      {doc?.examples && doc.examples.length > 0 ? (
-        <div className='mt-4 space-y-4'>
-          {doc.examples.map((example, index) => (
-            <Card key={index} className='overflow-hidden'>
-              <CardHeader>
-                <div>
-                  <CardTitle>{example.title || t('models.examples')}</CardTitle>
-                  {example.language ? (
-                    <p className='mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-subtle'>
-                      {example.language}
-                    </p>
-                  ) : null}
-                </div>
-              </CardHeader>
-              <pre className='overflow-x-auto border-t border-line bg-[#0d1210] px-5 py-4 text-[11.5px] leading-7 text-[#c9d5ce]'>
-                <code>{example.code}</code>
-              </pre>
-            </Card>
-          ))}
+      <div className='mt-4 space-y-4'>
+        <div className='flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between'>
+          <div>
+            <h2 className='text-[15px] font-medium'>{t('models.examples')}</h2>
+            <p className='mt-1 text-[11px] text-muted'>{t('models.autoGenerated')}</p>
+          </div>
         </div>
-      ) : (
-        <Card className='mt-4 overflow-hidden'>
-          <CardHeader>
-            <div>
-              <CardTitle>{t('pricing.apiExample')}</CardTitle>
-              <p className='mt-1 text-[12px] text-muted'>OpenAI-compatible · streaming supported</p>
-            </div>
-          </CardHeader>
-          <pre className='overflow-x-auto border-t border-line bg-[#0d1210] px-5 py-4 text-[11.5px] leading-7 text-[#c9d5ce]'>
-            <code>{`curl https://your-gateway.example.com/v1/chat/completions \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "${props.model.name}",
-    "messages": [{ "role": "user", "content": "Hello" }],
-    "stream": true
-  }'`}</code>
-          </pre>
-        </Card>
-      )}
+        {examples.map((example, index) => (
+          <Card key={index} className='overflow-hidden'>
+            <CardHeader>
+              <div>
+                <CardTitle>{example.title}</CardTitle>
+                {example.language ? (
+                  <p className='mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-subtle'>
+                    {example.language}
+                  </p>
+                ) : null}
+              </div>
+            </CardHeader>
+            <pre className='overflow-x-auto border-t border-line bg-[#0d1210] px-5 py-4 text-[11.5px] leading-7 text-[#c9d5ce]'>
+              <code>{example.code}</code>
+            </pre>
+          </Card>
+        ))}
+      </div>
 
       <script
         type='application/ld+json'
@@ -251,7 +347,12 @@ export function ModelDetail(props: {
             {props.related.map((model) => (
               <Link
                 key={model.id}
-                href={localePath(props.locale, `/${basePath}/${model.id}`)}
+                href={localePath(
+                  props.locale,
+                  basePath === 'models'
+                    ? `/models/${providerSlug(model.provider)}/${modelSlug(model.name)}`
+                    : `/pricing/${model.id}`
+                )}
                 className='group bg-surface p-4 transition-colors hover:bg-canvas/50'
               >
                 <div className='flex items-center gap-3'>

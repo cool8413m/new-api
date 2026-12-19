@@ -2,12 +2,6 @@ import 'server-only'
 
 import { cache } from 'react'
 
-export type PublicModelExample = {
-  title: string
-  language: string
-  code: string
-}
-
 export type PublicModelFAQ = {
   question: string
   answer: string
@@ -16,13 +10,14 @@ export type PublicModelFAQ = {
 export type PublicModelDoc = {
   model_name: string
   content: string
-  examples: PublicModelExample[]
   seo_title: string
   seo_description: string
   seo_keywords: string
   geo_summary: string
   faq: PublicModelFAQ[]
 }
+
+
 
 export type PublicModel = {
   id: string
@@ -315,8 +310,11 @@ export async function getPublicPricing(options?: { fallback?: boolean }): Promis
   return models.length ? models : allowFallback ? fallbackModels : []
 }
 
-export async function getPublicModelDocs(): Promise<Record<string, PublicModelDoc>> {
-  const payload = asRecord(await fetchJson('/api/custom/public/model-docs'))
+export async function getPublicModelDocs(
+  locale?: string
+): Promise<Record<string, PublicModelDoc>> {
+  const query = locale ? `?locale=${encodeURIComponent(locale)}` : ''
+  const payload = asRecord(await fetchJson(`/api/custom/public/model-docs${query}`))
   const items = asRecord(asRecord(payload?.data)?.items)
   if (!items) return {}
   const docs: Record<string, PublicModelDoc> = {}
@@ -325,17 +323,6 @@ export async function getPublicModelDocs(): Promise<Record<string, PublicModelDo
     if (!record) continue
     const modelName = asString(record.model_name, key)
     if (!modelName) continue
-    const examples = Array.isArray(record.examples)
-      ? record.examples
-          .map((item) => asRecord(item))
-          .filter((item): item is Record<string, unknown> => Boolean(item))
-          .map((item) => ({
-            title: asString(item.title),
-            language: asString(item.language),
-            code: asString(item.code),
-          }))
-          .filter((item) => item.title || item.language || item.code)
-      : []
     const faq = Array.isArray(record.faq)
       ? record.faq
           .map((item) => asRecord(item))
@@ -349,7 +336,6 @@ export async function getPublicModelDocs(): Promise<Record<string, PublicModelDo
     docs[modelName] = {
       model_name: modelName,
       content: asString(record.content),
-      examples,
       seo_title: asString(record.seo_title),
       seo_description: asString(record.seo_description),
       seo_keywords: asString(record.seo_keywords),

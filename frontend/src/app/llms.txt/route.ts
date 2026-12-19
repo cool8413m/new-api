@@ -1,3 +1,4 @@
+import { modelSlug, providerSlug } from '@/lib/model-path'
 import { getPublicModelDocs, getPublicPricing } from '@/lib/public-data'
 import { readSeoConfig, siteOrigin } from '@/lib/seo/store'
 
@@ -30,7 +31,7 @@ export async function GET() {
   for (const model of models.slice(0, 12)) {
     const doc = docs[model.name]
     lines.push(
-      `- [${model.name}](${origin}/en/models/${model.id}): ${model.provider} · $${model.input.toFixed(2)} input / $${model.output.toFixed(2)} output per 1M tokens. ${doc?.geo_summary || doc?.seo_description || model.description}`
+      `- [${model.name}](${origin}/en/models/${providerSlug(model.provider)}/${modelSlug(model.name)}): ${model.provider} · $${model.input.toFixed(2)} input / $${model.output.toFixed(2)} output per 1M tokens. ${doc?.geo_summary || doc?.seo_description || model.description}`
     )
   }
   lines.push('')

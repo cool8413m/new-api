@@ -42,20 +42,22 @@ func TestModelDocRoundTrip(t *testing.T) {
 	_ = setupModelRouteTestDB(t)
 	doc, err := normalizeModelDoc(modelDocPayload{
 		ModelName: "gpt-4o",
-		Content:   " ## Overview\n\nUse `gpt-4o` for multimodal tasks. ",
-		Examples: []modelDocExample{{
-			Title:    "Chat request",
-			Language: "curl",
-			Code:     `curl /v1/chat/completions -d '{"model":"gpt-4o"}'`,
-		}},
-		SeoTitle:       "GPT-4o API",
-		SeoDescription: "Call GPT-4o through the gateway.",
-		SeoKeywords:    "gpt-4o, multimodal",
-		GeoSummary:     "GPT-4o is a multimodal model.",
-		FAQ: []modelDocFAQ{{
-			Question: "What is GPT-4o?",
-			Answer:   "A multimodal model.",
-		}},
+		Locales: map[string]modelDocTranslation{
+			"zh-CN": {
+				Content:        " ## 概述\n\n使用 `gpt-4o` 处理多模态任务。 ",
+				SeoTitle:       "GPT-4o API",
+				SeoDescription: "通过网关调用 GPT-4o。",
+				SeoKeywords:    "gpt-4o, 多模态",
+				GeoSummary:     "GPT-4o 是一个多模态模型。",
+				FAQ: []modelDocFAQ{{
+					Question: "什么是 GPT-4o？",
+					Answer:   "一个多模态模型。",
+				}},
+			},
+			"en": {
+				Content: "## Overview\n\nUse `gpt-4o` for multimodal tasks.",
+			},
+		},
 	})
 	require.NoError(t, err)
 	saved, err := saveModelDoc(doc)
@@ -66,10 +68,19 @@ func TestModelDocRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	loaded, ok := docs["gpt-4o"]
 	require.True(t, ok)
-	assert.Equal(t, "## Overview\n\nUse `gpt-4o` for multimodal tasks.", loaded.Content)
-	assert.Equal(t, "GPT-4o API", loaded.SeoTitle)
-	require.Len(t, loaded.Examples, 1)
-	require.Len(t, loaded.FAQ, 1)
+	require.Contains(t, loaded.Locales, "zh-CN")
+	require.Contains(t, loaded.Locales, "en")
+	assert.Equal(t, "## 概述\n\n使用 `gpt-4o` 处理多模态任务。", loaded.Locales["zh-CN"].Content)
+	assert.Equal(t, "GPT-4o API", loaded.Locales["zh-CN"].SeoTitle)
+	require.Len(t, loaded.Locales["zh-CN"].FAQ, 1)
+
+	resolved := resolveModelDocLocale(loaded, "en")
+	assert.Equal(t, "## Overview\n\nUse `gpt-4o` for multimodal tasks.", resolved.Content)
+	assert.Equal(t, "GPT-4o API", resolved.SeoTitle)
+
+	resolvedFallback := resolveModelDocLocale(loaded, "fr")
+	assert.Equal(t, "## 概述\n\n使用 `gpt-4o` 处理多模态任务。", resolvedFallback.Content)
+	assert.Equal(t, "GPT-4o API", resolvedFallback.SeoTitle)
 }
 
 func TestModelRouteSyncHandlesPrefixedUpstreams(t *testing.T) {

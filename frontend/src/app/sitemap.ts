@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 
+import { modelSlug, providerSlug } from '@/lib/model-path'
 import { getPublicPricing } from '@/lib/public-data'
 import { readSeoConfig, siteOrigin } from '@/lib/seo/store'
 
@@ -53,6 +54,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
               locales.map((item) => [
                 item,
                 `${origin}/${item}/pricing/${model.id}`,
+              ])
+            ),
+          },
+        })
+        const modelPath = `${providerSlug(model.provider)}/${modelSlug(model.name)}`
+        entries.push({
+          url: `${origin}/${locale}/models/${modelPath}`,
+          lastModified: now,
+          changeFrequency: 'weekly',
+          priority: Math.min(0.85, config.sitemap.priority),
+          alternates: {
+            languages: Object.fromEntries(
+              locales.map((item) => [
+                item,
+                `${origin}/${item}/models/${modelPath}`,
               ])
             ),
           },

@@ -1,3 +1,4 @@
+import { modelSlug, providerSlug } from '@/lib/model-path'
 import { getPublicModelDocs, getPublicPricing } from '@/lib/public-data'
 import { readSeoConfig, siteOrigin } from '@/lib/seo/store'
 
@@ -39,7 +40,7 @@ export async function GET() {
     const doc = docs[model.name]
     lines.push(`### ${model.name}`)
     lines.push('')
-    lines.push(`URL: ${origin}/en/models/${model.id}`)
+    lines.push(`URL: ${origin}/en/models/${providerSlug(model.provider)}/${modelSlug(model.name)}`)
     lines.push('')
     lines.push(`Provider: ${model.provider}`)
     lines.push('')

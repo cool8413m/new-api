@@ -26,9 +26,10 @@ type priorityRuleInput struct {
 }
 
 func GetQueueOverview(c *gin.Context) {
+	shards := customqueue.ShardCount()
 	overview := gin.H{
 		"active":        customqueue.Active(),
-		"shards":        customsettings.GetInt(customsettings.QueueShards, 4),
+		"shards":        shards,
 		"batch_size":    customsettings.GetInt(customsettings.QueueBatchSize, 100),
 		"poll_seconds":  customsettings.GetInt(customsettings.QueuePollIntervalSeconds, 15),
 		"default_prio":  customsettings.GetInt(customsettings.QueueDefaultPriority, 100),
@@ -52,8 +53,7 @@ func GetQueueOverview(c *gin.Context) {
 			}
 		}
 		overview["oldest_task_age_sec"] = age
-		leases := make([]customstore.CustomQueueLease, 0)
-		_ = model.DB.Order("shard_id ASC").Find(&leases).Error
+		leases, _ := customqueue.ActiveLeases(shards, common.GetTimestamp())
 		overview["leases"] = leases
 		rules := make([]customstore.CustomQueuePriorityRule, 0)
 		_ = model.DB.Order("priority DESC, id ASC").Find(&rules).Error

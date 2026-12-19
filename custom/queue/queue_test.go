@@ -2,6 +2,7 @@ package queue
 
 import (
 	"fmt"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,9 +15,11 @@ import (
 	"gorm.io/gorm/logger"
 )
 
+var queueTestDBSeq atomic.Int64
+
 func setupQueueTest(t *testing.T) *gorm.DB {
 	t.Helper()
-	dsn := fmt.Sprintf("file:custom_queue_%d?mode=memory&cache=shared", time.Now().UnixNano())
+	dsn := fmt.Sprintf("file:custom_queue_%d_%d?mode=memory&cache=shared", time.Now().UnixNano(), queueTestDBSeq.Add(1))
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	require.NoError(t, err)
 	require.NoError(t, customstore.Migrate(db))
@@ -94,6 +97,34 @@ func TestAcquireLeaseHonorsExpiryAndOwner(t *testing.T) {
 	acquired, err = acquireLease(1, "node-b", 30)
 	require.NoError(t, err)
 	assert.True(t, acquired)
+}
+
+func TestActiveLeasesAndCleanupIgnoreStaleShardLeases(t *testing.T) {
+	db := setupQueueTest(t)
+	now := time.Now().Unix()
+	leases := []customstore.CustomQueueLease{
+		{ShardID: 1, Owner: "active-a", LockedUntil: now + 30, UpdatedAt: now},
+		{ShardID: 2, Owner: "expired", LockedUntil: now - 10, UpdatedAt: now - 10},
+		{ShardID: 3, Owner: "active-b", LockedUntil: now + 30, UpdatedAt: now},
+		{ShardID: 4, Owner: "old-shard", LockedUntil: now + 30, UpdatedAt: now},
+		{ShardID: 5, Owner: "old-shard-2", LockedUntil: now + 30, UpdatedAt: now},
+	}
+	require.NoError(t, db.Create(&leases).Error)
+
+	shards := ShardCount()
+	require.Equal(t, 4, shards)
+	active, err := ActiveLeases(shards, now)
+	require.NoError(t, err)
+	require.Len(t, active, 2)
+	assert.Equal(t, 1, active[0].ShardID)
+	assert.Equal(t, 3, active[1].ShardID)
+
+	require.NoError(t, ClearStaleLeases(now))
+	var remaining []customstore.CustomQueueLease
+	require.NoError(t, db.Order("shard_id ASC").Find(&remaining).Error)
+	require.Len(t, remaining, 2)
+	assert.Equal(t, 1, remaining[0].ShardID)
+	assert.Equal(t, 3, remaining[1].ShardID)
 }
 
 func TestTaskShardIsStable(t *testing.T) {

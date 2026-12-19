@@ -1,7 +1,7 @@
 'use client'
 
 import { ListOrdered, Plus, RefreshCw, Save, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { ConsolePageHeader, StatCard } from '@/components/console/page-header'
@@ -148,6 +148,17 @@ export function QueuePage(props: { locale: Locale }) {
   const [deleteRule, setDeleteRule] = useState<PriorityRule | null>(null)
   const [priorityDrafts, setPriorityDrafts] = useState<Record<string, string>>({})
   const [savingTask, setSavingTask] = useState<string | null>(null)
+  const [now, setNow] = useState(0)
+
+  useEffect(() => {
+    const update = () => setNow(Math.floor(Date.now() / 1000))
+    const initial = setTimeout(update, 0)
+    const timer = setInterval(update, 30_000)
+    return () => {
+      clearTimeout(initial)
+      clearInterval(timer)
+    }
+  }, [])
 
   const queueSettings = useMemo(
     () => settingsRemote.data.entries.filter((entry) => queueSettingKeys.has(entry.key)),
@@ -254,10 +265,13 @@ export function QueuePage(props: { locale: Locale }) {
     }
   }
 
-  const activeLeases = useMemo(
-    () => (overviewRemote.data.leases ?? []).filter((lease) => lease.locked_until > 0),
-    [overviewRemote.data.leases]
-  )
+  const activeLeases = useMemo(() => {
+    const shards = overviewRemote.data.shards
+    return (overviewRemote.data.leases ?? []).filter(
+      (lease) =>
+        lease.shard_id >= 0 && lease.shard_id < shards && lease.locked_until > now
+    )
+  }, [now, overviewRemote.data.leases, overviewRemote.data.shards])
 
   return (
     <div>
@@ -523,14 +537,14 @@ export function QueuePage(props: { locale: Locale }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(overviewRemote.data.leases ?? []).length === 0 ? (
+              {activeLeases.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={3} className='py-8 text-center text-[11px] text-subtle'>
                     {t('console.queue.leases.empty')}
                   </TableCell>
                 </TableRow>
               ) : (
-                (overviewRemote.data.leases ?? []).map((lease) => (
+                activeLeases.map((lease) => (
                   <TableRow key={lease.shard_id}>
                     <TableCell className='pl-5 font-mono text-[11px]'>#{lease.shard_id}</TableCell>
                     <TableCell className='font-mono text-[10.5px]'>{lease.owner || '-'}</TableCell>

@@ -38,11 +38,14 @@ func Start() {
 		if !common.IsMasterNode {
 			return
 		}
+		if err := ClearStaleLeases(common.GetTimestamp()); err != nil {
+			common.SysError(common.LogText("custom queue lease cleanup failed: %v", err))
+		}
 		if !customsettings.GetBool(customsettings.QueueRunnerEnabled) {
 			common.SysLog(common.LogText("custom queue runner disabled by configuration"))
 			return
 		}
-		shards := normalizeInt(customsettings.GetInt(customsettings.QueueShards, 4), 1, 32, 4)
+		shards := ShardCount()
 		runnerActive.Store(true)
 		common.SysLog(common.LogText("custom queue runner started: shards=%d owner=%s", shards, ownerID))
 		for shard := 0; shard < shards; shard++ {
@@ -59,6 +62,10 @@ func normalizeInt(value, minValue, maxValue, fallback int) int {
 		return fallback
 	}
 	return value
+}
+
+func ShardCount() int {
+	return normalizeInt(customsettings.GetInt(customsettings.QueueShards, 4), 1, 32, 4)
 }
 
 func runShardLoop(shardID int) {
@@ -272,7 +279,7 @@ func runShardPass(ctx context.Context, shardID int) error {
 	if model.DB == nil {
 		return nil
 	}
-	shards := normalizeInt(customsettings.GetInt(customsettings.QueueShards, 4), 1, 32, 4)
+	shards := ShardCount()
 	batchSize := normalizeInt(customsettings.GetInt(customsettings.QueueBatchSize, 100), 1, 1000, 100)
 	now := time.Now().Unix()
 	unfinishedStatuses := []string{string(model.TaskStatusSuccess), string(model.TaskStatusFailure)}
@@ -498,9 +505,24 @@ func SetManualPriority(taskID string, platform string, priority *int) error {
 	return model.DB.Save(&state).Error
 }
 
+func ActiveLeases(shards int, now int64) ([]customstore.CustomQueueLease, error) {
+	leases := make([]customstore.CustomQueueLease, 0)
+	if model.DB == nil {
+		return leases, nil
+	}
+	err := model.DB.
+		Where("shard_id >= 0 AND shard_id < ? AND locked_until >= ?", shards, now).
+		Order("shard_id ASC").
+		Find(&leases).Error
+	return leases, err
+}
+
 func ClearStaleLeases(now int64) error {
 	if model.DB == nil {
 		return nil
 	}
-	return model.DB.Where("locked_until < ?", now).Delete(&customstore.CustomQueueLease{}).Error
+	shards := ShardCount()
+	return model.DB.
+		Where("locked_until < ? OR shard_id < 0 OR shard_id >= ?", now, shards).
+		Delete(&customstore.CustomQueueLease{}).Error
 }

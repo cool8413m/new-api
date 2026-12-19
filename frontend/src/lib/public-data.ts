@@ -19,6 +19,24 @@ export type PublicModelDoc = {
 
 
 
+export type PublicModelProtocol = {
+  protocol: string
+  path?: string
+  query_path?: string
+  supports?: string[]
+  media?: string
+  native?: boolean
+  provider?: string
+  plugin_key?: string
+}
+
+export type PublicModelProtocols = {
+  model_name: string
+  task_model: boolean
+  plugin_key?: string
+  protocols: PublicModelProtocol[]
+}
+
 export type PublicModel = {
   id: string
   name: string
@@ -348,6 +366,42 @@ export async function getPublicModelDocs(
     }
   }
   return docs
+}
+
+export async function getPublicModelProtocols(
+  modelName: string
+): Promise<PublicModelProtocols | null> {
+  const payload = asRecord(
+    await fetchJson(
+      `/api/custom/public/model-protocols?model=${encodeURIComponent(modelName)}`
+    )
+  )
+  const data = asRecord(payload?.data)
+  if (!data) return null
+  const protocols = Array.isArray(data.protocols)
+    ? data.protocols
+        .map((item) => asRecord(item))
+        .filter((item): item is Record<string, unknown> => Boolean(item))
+        .map((item) => ({
+          protocol: asString(item.protocol),
+          path: asString(item.path) || undefined,
+          query_path: asString(item.query_path) || undefined,
+          supports: Array.isArray(item.supports)
+            ? item.supports.map((value) => asString(value)).filter(Boolean)
+            : undefined,
+          media: asString(item.media) || undefined,
+          native: item.native === true,
+          provider: asString(item.provider) || undefined,
+          plugin_key: asString(item.plugin_key) || undefined,
+        }))
+        .filter((item) => item.protocol)
+    : []
+  return {
+    model_name: asString(data.model_name, modelName),
+    task_model: data.task_model === true && protocols.length > 0,
+    plugin_key: asString(data.plugin_key) || undefined,
+    protocols,
+  }
 }
 
 export async function getPublicRankings(): Promise<RankingRow[]> {

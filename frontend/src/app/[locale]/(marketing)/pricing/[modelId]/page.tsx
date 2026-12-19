@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { ModelDetail } from '@/features/pricing/model-detail'
 import { isLocale, type Locale } from '@/i18n/config'
-import { getPublicPricing } from '@/lib/public-data'
+import { getPublicModelProtocols, getPublicPricing } from '@/lib/public-data'
 
 export async function generateMetadata(props: {
   params: Promise<{ locale: string; modelId: string }>
@@ -33,6 +33,7 @@ export default async function Page(props: {
   const models = await getPublicPricing()
   const model = models.find((item) => item.id === modelId)
   if (!model) notFound()
+  const protocols = await getPublicModelProtocols(model.name)
 
   const related = models
     .filter((item) => item.id !== model.id && item.provider === model.provider)
@@ -44,6 +45,7 @@ export default async function Page(props: {
       locale={locale}
       model={model}
       related={related.length ? related : fallbackRelated}
+      protocols={protocols}
     />
   )
 }

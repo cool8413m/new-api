@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { localePath, type Locale } from '@/i18n/config'
 import { getMessages } from '@/i18n/messages'
 import { modelSlug, providerSlug } from '@/lib/model-path'
-import type { PublicModel } from '@/lib/public-data'
+import type { PublicModel, PublicModelProtocols } from '@/lib/public-data'
 
 function seeded(id: string) {
   let hash = 7
@@ -35,13 +35,148 @@ const chatProtocolEndpoints = new Set([
   'gemini',
 ])
 
-function buildModelExamples(model: PublicModel, origin: string): GeneratedExample[] {
+function buildModelExamples(
+  model: PublicModel,
+  origin: string,
+  protocols: PublicModelProtocols | null | undefined,
+  t: (key: string) => string
+): GeneratedExample[] {
   const base = (origin || 'https://your-gateway.example.com').replace(/\/$/, '')
   const name = model.name
+  const endpoint = (path: string) =>
+    `${base}${path.startsWith('/') ? path : `/${path}`}`
+
+  if (protocols?.task_model && protocols.protocols.length > 0) {
+    const examples: GeneratedExample[] = []
+    protocols.protocols.forEach((item, index) => {
+      const media = item.media || 'task'
+      const path = item.path
+        ? endpoint(item.path)
+        : item.protocol === 'openai_image'
+          ? endpoint('/v1/images/generations')
+          : item.protocol === 'openai_video'
+            ? endpoint('/v1/videos')
+            : item.protocol === 'openai_responses'
+              ? endpoint('/v1/responses')
+              : base
+      if (item.protocol === 'native') {
+        const title = [item.provider, t('models.protocol.native')]
+          .filter(Boolean)
+          .join(' · ')
+        if (media === 'image') {
+          examples.push({
+            id: `task-${index}-native`,
+            title,
+            language: 'curl',
+            code: `curl ${path} \\
+  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${name}",
+    "prompt": "A glass cat on a minimal studio backdrop",
+    "size": "2K"
+  }'`,
+          })
+          return
+        }
+        const queryPath = item.query_path
+          ? endpoint(item.query_path)
+              .replace(':task_id', '$TASK_ID')
+              .replace(':id', '$TASK_ID')
+          : ''
+        const queryExample = queryPath
+          ? `\n\n# Query task status\ncurl ${queryPath} \\\n  -H "Authorization: Bearer $NEW_API_KEY"`
+          : ''
+        examples.push({
+          id: `task-${index}-native`,
+          title,
+          language: 'curl',
+          code: `# Submit video generation task
+curl ${path} \\
+  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${name}",
+    "content": [
+      { "type": "text", "text": "A golden retriever running on a beach at sunset" }
+    ],
+    "resolution": "720p",
+    "ratio": "16:9",
+    "duration": 5
+  }'${queryExample}`,
+        })
+        return
+      }
+      if (item.protocol === 'openai_video') {
+        examples.push({
+          id: `task-${index}-openai-video`,
+          title: t('models.protocol.openaiVideo'),
+          language: 'curl',
+          code: `curl ${path} \\
+  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${name}",
+    "prompt": "A golden retriever running on a beach at sunset",
+    "seconds": 5,
+    "metadata": { "resolution": "720p", "ratio": "16:9" }
+  }'`,
+        })
+        return
+      }
+      if (item.protocol === 'openai_image') {
+        examples.push({
+          id: `task-${index}-openai-image`,
+          title: t('models.protocol.openaiImage'),
+          language: 'curl',
+          code: `curl ${path} \\
+  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${name}",
+    "prompt": "A glass cat on a minimal studio backdrop",
+    "size": "2K"
+  }'`,
+        })
+        return
+      }
+      if (item.protocol === 'openai_responses') {
+        const body =
+          media === 'image'
+            ? `{
+    "model": "${name}",
+    "input": "A glass cat on a minimal studio backdrop",
+    "size": "2K"
+  }`
+            : media === 'video'
+              ? `{
+    "model": "${name}",
+    "input": "A golden retriever running on a beach at sunset",
+    "seconds": 6,
+    "size": "1280x720"
+  }`
+              : `{
+    "model": "${name}",
+    "input": "Hello"
+  }`
+        examples.push({
+          id: `task-${index}-openai-responses`,
+          title: t('models.protocol.openaiResponses'),
+          language: 'curl',
+          code: `curl ${path} \\
+  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '${body}'`,
+        })
+      }
+    })
+    if (examples.length > 0) return examples
+  }
+
   const endpoints = model.endpoints.length > 0 ? model.endpoints : ['openai']
   const examples: GeneratedExample[] = []
-  const supportsChatProtocols = endpoints.some((endpoint) =>
-    chatProtocolEndpoints.has(endpoint)
+  const supportsChatProtocols = endpoints.some((item) =>
+    chatProtocolEndpoints.has(item)
   )
 
   if (supportsChatProtocols) {
@@ -61,7 +196,7 @@ function buildModelExamples(model: PublicModel, origin: string): GeneratedExampl
       },
       {
         id: 'openai-responses',
-        title: 'OpenAI Responses',
+        title: t('models.protocol.openaiResponses'),
         language: 'curl',
         code: `curl ${base}/v1/responses \\
   -H "Authorization: Bearer $NEW_API_KEY" \\
@@ -111,7 +246,7 @@ function buildModelExamples(model: PublicModel, origin: string): GeneratedExampl
   if (endpoints.includes('image-generation')) {
     examples.push({
       id: 'images',
-      title: 'OpenAI Images',
+      title: t('models.protocol.openaiImage'),
       language: 'curl',
       code: `curl ${base}/v1/images/generations \\
   -H "Authorization: Bearer $NEW_API_KEY" \\
@@ -150,13 +285,19 @@ export function ModelDetail(props: {
   related: PublicModel[]
   basePath?: 'pricing' | 'models'
   origin?: string
+  protocols?: PublicModelProtocols | null
 }) {
   const messages = getMessages(props.locale)
   const t = (key: string) => messages[key] ?? key
   const basePath = props.basePath ?? 'pricing'
   const doc = props.model.doc
   const faq = doc?.faq.filter((item) => item.question && item.answer) ?? []
-  const examples = buildModelExamples(props.model, props.origin ?? '')
+  const examples = buildModelExamples(
+    props.model,
+    props.origin ?? '',
+    props.protocols,
+    t
+  )
   const productLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',

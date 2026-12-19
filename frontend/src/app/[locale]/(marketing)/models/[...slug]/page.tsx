@@ -4,7 +4,11 @@ import { notFound } from 'next/navigation'
 import { ModelDetail } from '@/features/pricing/model-detail'
 import { isLocale, type Locale } from '@/i18n/config'
 import { modelSlug, providerSlug } from '@/lib/model-path'
-import { getPublicModelDocs, getPublicPricing } from '@/lib/public-data'
+import {
+  getPublicModelDocs,
+  getPublicModelProtocols,
+  getPublicPricing,
+} from '@/lib/public-data'
 import { readSeoConfig, siteOrigin } from '@/lib/seo/store'
 
 function findModel(
@@ -81,6 +85,7 @@ export default async function Page(props: {
   if (!model) notFound()
   const doc = docs[model.name]
   const modelWithDoc = doc ? { ...model, doc } : model
+  const protocols = await getPublicModelProtocols(model.name)
 
   const related = models
     .filter((item) => item.id !== model.id && item.provider === model.provider)
@@ -94,6 +99,7 @@ export default async function Page(props: {
       related={related.length ? related : fallbackRelated}
       basePath='models'
       origin={siteOrigin(seoConfig)}
+      protocols={protocols}
     />
   )
 }

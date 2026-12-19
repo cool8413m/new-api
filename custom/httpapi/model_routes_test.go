@@ -9,6 +9,8 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	customstore "github.com/QuantumNous/new-api/custom/store"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/jsplugin"
+	_ "github.com/QuantumNous/new-api/plugins"
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,6 +38,31 @@ func setupModelRouteTestDB(t *testing.T) *gorm.DB {
 		common.SetDatabaseTypes(previousMain, previousLog)
 	})
 	return db
+}
+
+func TestPublicModelProtocolsIncludesSeedanceNativeAndHostProtocols(t *testing.T) {
+	generation := jsplugin.DefaultRegistry.Generation()
+	response := buildPublicModelProtocols(generation, "doubao-seedance-2-5-260628")
+	assert.True(t, response.TaskModel)
+	assert.Equal(t, "doubao", response.PluginKey)
+	byProtocol := map[string]publicModelProtocol{}
+	for _, protocol := range response.Protocols {
+		byProtocol[protocol.Protocol] = protocol
+	}
+	require.Contains(t, byProtocol, "native")
+	assert.Equal(t, "/api/v3/contents/generations/tasks", byProtocol["native"].Path)
+	assert.Equal(t, "/api/v3/contents/generations/tasks/:task_id", byProtocol["native"].QueryPath)
+	assert.Equal(t, "video", byProtocol["native"].Media)
+	assert.True(t, byProtocol["native"].Native)
+	require.Contains(t, byProtocol, "openai_video")
+	assert.Equal(t, "/v1/videos", byProtocol["openai_video"].Path)
+	require.Contains(t, byProtocol, "openai_responses")
+	assert.Equal(t, "/v1/responses", byProtocol["openai_responses"].Path)
+	assert.NotContains(t, byProtocol, "openai_image")
+
+	chat := buildPublicModelProtocols(generation, "gpt-6.3-astra")
+	assert.False(t, chat.TaskModel)
+	assert.Empty(t, chat.Protocols)
 }
 
 func TestModelDocRoundTrip(t *testing.T) {

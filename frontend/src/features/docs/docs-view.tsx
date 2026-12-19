@@ -41,6 +41,7 @@ import { cn } from '@/lib/utils'
 
 import type {
   DocBlock,
+  DocErrorCatalogItem,
   DocPage,
   DocSection,
   DocsNavPage,
@@ -131,12 +132,80 @@ const calloutStyles = {
   },
 } as const
 
+function ErrorCatalogTable(props: { items: DocErrorCatalogItem[] }) {
+  const { t } = useI18n()
+
+  return (
+    <div className='overflow-x-auto rounded-lg border border-line'>
+      <table className='min-w-full text-left text-[12.5px]'>
+        <thead className='bg-canvas/55 text-[10px] uppercase tracking-[0.12em] text-subtle'>
+          <tr>
+            <th className='whitespace-nowrap px-4 py-3 font-medium'>
+              {t('docs.errorCatalog.code')}
+            </th>
+            <th className='whitespace-nowrap px-4 py-3 font-medium'>
+              {t('docs.errorCatalog.category')}
+            </th>
+            <th className='whitespace-nowrap px-4 py-3 font-medium'>
+              {t('docs.errorCatalog.httpStatus')}
+            </th>
+            <th className='whitespace-nowrap px-4 py-3 font-medium'>
+              {t('docs.errorCatalog.retryable')}
+            </th>
+            <th className='px-4 py-3 font-medium'>
+              {t('docs.errorCatalog.message')}
+            </th>
+          </tr>
+        </thead>
+        <tbody className='divide-y divide-line'>
+          {props.items.map((item) => {
+            const categoryKey = `console.errorRules.category.${item.category}`
+            const categoryLabel = t(categoryKey)
+            return (
+              <tr
+                key={item.code}
+                className='transition-colors hover:bg-accent/[0.025]'
+              >
+                <td className='whitespace-nowrap px-4 py-3 align-top font-mono text-[11px] leading-6 text-accent'>
+                  {item.code}
+                </td>
+                <td className='px-4 py-3 align-top'>
+                  <Badge variant='outline' className='whitespace-nowrap'>
+                    {categoryLabel === categoryKey ? item.category : categoryLabel}
+                  </Badge>
+                </td>
+                <td className='whitespace-nowrap px-4 py-3 align-top font-mono text-[11px] leading-6 text-ink'>
+                  {item.http_status}
+                </td>
+                <td className='px-4 py-3 align-top'>
+                  <Badge
+                    variant={item.retryable ? 'warning' : 'default'}
+                    className='whitespace-nowrap'
+                  >
+                    {item.retryable
+                      ? t('docs.errorCatalog.retryableYes')
+                      : t('docs.errorCatalog.retryableNo')}
+                  </Badge>
+                </td>
+                <td className='min-w-[240px] px-4 py-3 align-top leading-6 text-muted'>
+                  {item.message}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 function DocsBlockView(props: {
   block: DocBlock
   locale: Locale
   blockKey: string
+  errorCatalog: DocErrorCatalogItem[]
 }) {
-  const { block, locale, blockKey } = props
+  const { block, locale, blockKey, errorCatalog } = props
 
   if (block.type === 'paragraph') {
     return (
@@ -283,6 +352,10 @@ function DocsBlockView(props: {
     )
   }
 
+  if (block.type === 'error_catalog') {
+    return <ErrorCatalogTable items={errorCatalog} />
+  }
+
   return (
     <div className='grid gap-3 sm:grid-cols-2'>
       {block.items.map((card, index) => {
@@ -344,7 +417,11 @@ function DocsBlockView(props: {
   )
 }
 
-function DocsSectionView(props: { section: DocSection; locale: Locale }) {
+function DocsSectionView(props: {
+  section: DocSection
+  locale: Locale
+  errorCatalog: DocErrorCatalogItem[]
+}) {
   return (
     <section
       id={props.section.id}
@@ -360,6 +437,7 @@ function DocsSectionView(props: { section: DocSection; locale: Locale }) {
             block={block}
             locale={props.locale}
             blockKey={`${props.section.id}-${index}`}
+            errorCatalog={props.errorCatalog}
           />
         ))}
       </div>
@@ -558,6 +636,7 @@ export function DocsView(props: {
   brandName: string
   model: string
   modelCount: number
+  errorCatalog: DocErrorCatalogItem[]
   upstreamDocsUrl: string
   showFallbackNotice: boolean
 }) {
@@ -755,6 +834,7 @@ export function DocsView(props: {
                       key={section.id}
                       section={section}
                       locale={locale}
+                      errorCatalog={props.errorCatalog}
                     />
                   ))}
                 </div>

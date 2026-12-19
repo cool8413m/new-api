@@ -1840,5 +1840,12 @@
   "docs.createKey": "Créer une clé API",
   "docs.quickstart": "Démarrage rapide",
   "docs.externalDocs": "Documentation du projet",
-  "docs.fallbackNotice": "Le texte de la documentation est disponible en anglais, chinois simplifié et chinois traditionnel ; l'interface suit votre langue."
+  "docs.fallbackNotice": "Le texte de la documentation est disponible en anglais, chinois simplifié et chinois traditionnel ; l'interface suit votre langue.",
+  "docs.errorCatalog.code": "Code d'erreur",
+  "docs.errorCatalog.category": "Catégorie",
+  "docs.errorCatalog.httpStatus": "HTTP par défaut",
+  "docs.errorCatalog.retryable": "Réessayable",
+  "docs.errorCatalog.message": "Message par défaut",
+  "docs.errorCatalog.retryableYes": "Réessayable",
+  "docs.errorCatalog.retryableNo": "Ne pas réessayer"
 }

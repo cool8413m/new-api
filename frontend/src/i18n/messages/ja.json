@@ -1840,5 +1840,12 @@
   "docs.createKey": "API キーを作成",
   "docs.quickstart": "クイックスタート",
   "docs.externalDocs": "上流ドキュメント",
-  "docs.fallbackNotice": "ドキュメント本文は英語、簡体字中国語、繁体字中国語で提供されています。画面の言語は選択した言語に従います。"
+  "docs.fallbackNotice": "ドキュメント本文は英語、簡体字中国語、繁体字中国語で提供されています。画面の言語は選択した言語に従います。",
+  "docs.errorCatalog.code": "エラーコード",
+  "docs.errorCatalog.category": "カテゴリ",
+  "docs.errorCatalog.httpStatus": "既定の HTTP",
+  "docs.errorCatalog.retryable": "再試行可否",
+  "docs.errorCatalog.message": "既定のメッセージ",
+  "docs.errorCatalog.retryableYes": "再試行可",
+  "docs.errorCatalog.retryableNo": "再試行不可"
 }

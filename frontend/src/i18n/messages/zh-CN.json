@@ -2275,5 +2275,12 @@
   "docs.createKey": "创建 API 密钥",
   "docs.quickstart": "快速开始",
   "docs.externalDocs": "上游文档",
-  "docs.fallbackNotice": "文档正文当前提供英文、简体中文和繁体中文版本，界面语言跟随你的选择。"
+  "docs.fallbackNotice": "文档正文当前提供英文、简体中文和繁体中文版本，界面语言跟随你的选择。",
+  "docs.errorCatalog.code": "错误码",
+  "docs.errorCatalog.category": "分类",
+  "docs.errorCatalog.httpStatus": "默认 HTTP",
+  "docs.errorCatalog.retryable": "是否可重试",
+  "docs.errorCatalog.message": "默认返回信息",
+  "docs.errorCatalog.retryableYes": "可重试",
+  "docs.errorCatalog.retryableNo": "不建议重试"
 }

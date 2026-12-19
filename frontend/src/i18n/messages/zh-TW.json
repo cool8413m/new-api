@@ -1840,5 +1840,12 @@
   "docs.createKey": "建立 API 金鑰",
   "docs.quickstart": "快速開始",
   "docs.externalDocs": "上游文件",
-  "docs.fallbackNotice": "文件正文目前提供英文、簡體中文與繁體中文版本，介面語言會跟隨你的選擇。"
+  "docs.fallbackNotice": "文件正文目前提供英文、簡體中文與繁體中文版本，介面語言會跟隨你的選擇。",
+  "docs.errorCatalog.code": "錯誤碼",
+  "docs.errorCatalog.category": "分類",
+  "docs.errorCatalog.httpStatus": "預設 HTTP",
+  "docs.errorCatalog.retryable": "是否可重試",
+  "docs.errorCatalog.message": "預設回傳訊息",
+  "docs.errorCatalog.retryableYes": "可重試",
+  "docs.errorCatalog.retryableNo": "不建議重試"
 }

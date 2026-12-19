@@ -1,7 +1,11 @@
 import { notFound } from 'next/navigation'
 
 import { localePath, toBcp47, type Locale } from '@/i18n/config'
-import { getPublicPricing, getPublicStatus } from '@/lib/public-data'
+import {
+  getPublicErrorCatalog,
+  getPublicPricing,
+  getPublicStatus,
+} from '@/lib/public-data'
 import { effectiveSiteName } from '@/lib/seo/brand'
 import { readSeoConfig, siteOrigin } from '@/lib/seo/store'
 
@@ -12,19 +16,33 @@ import {
   getDocsPages,
   interpolateDocPage,
   normalizeDocSlug,
+  type DocErrorCatalogItem,
+  type DocVariables,
   type DocsNavPage,
   type DocsSearchEntry,
-  type DocVariables,
 } from './docs-content'
+import { fallbackErrorCatalog } from './docs-errors'
 import { DocsView } from './docs-view'
 
 export async function DocsPage(props: { locale: Locale; slug?: string[] }) {
   const slug = normalizeDocSlug(props.slug)
-  const [status, models, config] = await Promise.all([
+  const [status, models, config, errorCatalogSource] = await Promise.all([
     getPublicStatus(),
     getPublicPricing(),
     readSeoConfig(),
+    getPublicErrorCatalog(),
   ])
+  const errorCatalog: DocErrorCatalogItem[] =
+    errorCatalogSource.length > 0
+      ? errorCatalogSource.map((item) => ({
+          code: item.code,
+          category: item.category,
+          retryable: item.retryable,
+          http_status: item.http_status,
+          message:
+            item.messages[props.locale] ?? item.messages.en ?? item.code,
+        }))
+      : fallbackErrorCatalog(props.locale)
   const origin = siteOrigin(config)
   const brandName = effectiveSiteName(config, status.systemName)
   const exampleModel =
@@ -59,7 +77,16 @@ export async function DocsPage(props: { locale: Locale; slug?: string[] }) {
     group: item.group,
     title: item.title,
     description: item.description,
-    text: flattenDocText(item),
+    text: [
+      flattenDocText(item),
+      item.slug === 'api/errors'
+        ? errorCatalog
+            .map((entry) => `${entry.code} ${entry.message}`)
+            .join(' ')
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
   }))
   const canonicalPath = localePath(props.locale, docPath(page.slug))
   const articleLd = {
@@ -93,6 +120,7 @@ export async function DocsPage(props: { locale: Locale; slug?: string[] }) {
         brandName={brandName}
         model={exampleModel}
         modelCount={models.length}
+        errorCatalog={errorCatalog}
         upstreamDocsUrl={status.docsLink}
         showFallbackNotice={
           props.locale !== 'en' && docsLocaleFor(props.locale) === 'en'

@@ -1840,5 +1840,12 @@
   "docs.createKey": "Создать API-ключ",
   "docs.quickstart": "Быстрый старт",
   "docs.externalDocs": "Документация проекта",
-  "docs.fallbackNotice": "Текст документации доступен на английском, упрощённом и традиционном китайском языках; интерфейс отображается на выбранном языке."
+  "docs.fallbackNotice": "Текст документации доступен на английском, упрощённом и традиционном китайском языках; интерфейс отображается на выбранном языке.",
+  "docs.errorCatalog.code": "Код ошибки",
+  "docs.errorCatalog.category": "Категория",
+  "docs.errorCatalog.httpStatus": "HTTP по умолчанию",
+  "docs.errorCatalog.retryable": "Повтор",
+  "docs.errorCatalog.message": "Сообщение по умолчанию",
+  "docs.errorCatalog.retryableYes": "Можно повторить",
+  "docs.errorCatalog.retryableNo": "Не повторять"
 }

@@ -1840,5 +1840,12 @@
   "docs.createKey": "Tạo khóa API",
   "docs.quickstart": "Bắt đầu nhanh",
   "docs.externalDocs": "Tài liệu gốc",
-  "docs.fallbackNotice": "Nội dung tài liệu hiện có bằng tiếng Anh, tiếng Trung giản thể và tiếng Trung phồn thể; giao diện theo ngôn ngữ bạn chọn."
+  "docs.fallbackNotice": "Nội dung tài liệu hiện có bằng tiếng Anh, tiếng Trung giản thể và tiếng Trung phồn thể; giao diện theo ngôn ngữ bạn chọn.",
+  "docs.errorCatalog.code": "Mã lỗi",
+  "docs.errorCatalog.category": "Danh mục",
+  "docs.errorCatalog.httpStatus": "HTTP mặc định",
+  "docs.errorCatalog.retryable": "Có thể thử lại",
+  "docs.errorCatalog.message": "Thông báo mặc định",
+  "docs.errorCatalog.retryableYes": "Có thể thử lại",
+  "docs.errorCatalog.retryableNo": "Không thử lại"
 }

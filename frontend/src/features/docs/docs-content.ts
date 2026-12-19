@@ -1,5 +1,7 @@
 import type { Locale } from '@/i18n/config'
 
+import { errorDocPages } from './docs-errors'
+
 export type DocsLocale = 'en' | 'zh-CN' | 'zh-TW'
 
 export type DocBlock =
@@ -9,6 +11,7 @@ export type DocBlock =
   | { type: 'steps'; items: Array<{ title: string; text: string }> }
   | { type: 'code'; label?: string; code: string }
   | { type: 'table'; headers: string[]; rows: string[][] }
+  | { type: 'error_catalog' }
   | {
       type: 'callout'
       tone?: 'info' | 'warning' | 'success'
@@ -44,6 +47,14 @@ export type DocVariables = {
   model: string
   brand: string
   modelCount: string
+}
+
+export type DocErrorCatalogItem = {
+  code: string
+  category: string
+  retryable: boolean
+  http_status: number
+  message: string
 }
 
 export type DocsNavPage = Pick<DocPage, 'slug' | 'group' | 'title' | 'description'>
@@ -204,9 +215,10 @@ const CODE_SEEDANCE_NATIVE = `curl {{origin}}/api/v3/contents/generations/tasks 
 
 const CODE_ERROR = `{
   "error": {
-    "message": "The upstream provider returned an error",
-    "type": "invalid_request_error",
-    "code": "upstream_error"
+    "message": "Model {{model}} has not been priced by the administrator yet. Please contact the site administrator to enable this model. (request id: 202612191200001234567890abcdef12)",
+    "type": "new_api_error",
+    "param": "",
+    "code": "model_price_error"
   }
 }`
 
@@ -883,18 +895,32 @@ const en: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: 'Errors use an OpenAI-compatible envelope. Upstream errors are normalized when possible and recorded in the usage log.',
+            text: 'Gateway-generated errors use the `{"error": {"message", "type", "param", "code"}}` envelope with `type: "new_api_error"` and a stable `code`. Anthropic Messages uses `{"type": "error", "error": {"type", "message"}}`, and task endpoints use `{"code", "message", "data"}`. Upstream errors are normalized or passed through with their original code when possible and recorded in the usage log.',
           },
-          { type: 'code', label: 'json', code: CODE_ERROR },
+          { type: 'code', label: 'gateway error json', code: CODE_ERROR },
           {
             type: 'table',
-            headers: ['Status', 'Meaning', 'Action'],
+            headers: ['Status', 'Typical code', 'Meaning', 'Action'],
             rows: [
-              ['400', 'Invalid request parameters', 'Check model, JSON body and required fields'],
-              ['401', 'Missing or invalid API key', 'Check the Authorization / x-api-key header'],
-              ['403', 'Key, group or model not allowed', 'Check token group, usable groups and model limits'],
-              ['429', 'Rate limit or quota exhausted', 'Retry after the indicated window or top up'],
-              ['502 / 503 / 504', 'Upstream error, no healthy channel or timeout', 'Inspect channel health, upstream status and logs'],
+              ['400', 'invalid_request / model_price_error', 'Invalid parameters, conversion failure or invalid pricing', 'Check model, JSON body, required fields and pricing configuration'],
+              ['401', 'token invalid / authentication_error', 'Missing or invalid API key or task authentication', 'Check the Authorization, x-api-key or x-goog-api-key header and token status'],
+              ['403', 'access_denied / insufficient_user_quota', 'Key, IP, group, model or quota denied', 'Check token group, usable groups, model limits, IP allowlist and balance'],
+              ['402', 'task.failed.insufficient_quota', 'Normalized upstream task quota or credits exhausted', 'Retry later or inspect the upstream channel balance'],
+              ['404 / 503', 'model_not_found / task_not_found', 'Model not configured or no enabled channel serves it', 'Check model name, group, channel status and model list'],
+              ['408', 'channel:response_time_exceeded', 'Upstream response time exceeded', 'Retry with backoff and inspect upstream latency'],
+              ['413', 'read_request_body_failed', 'Request body exceeds MAX_REQUEST_BODY_MB', 'Reduce the request body size or raise the limit'],
+              ['429', 'rate limit / task.failed.rate_limited', 'Rate limit reached or upstream busy', 'Retry after the indicated window or use exponential backoff'],
+              ['500 / 502 / 503 / 504', 'upstream, channel or timeout errors', 'Upstream error, no healthy channel, timeout or internal failure', 'Inspect channel health, upstream status and logs; retry with backoff'],
+            ],
+          },
+          {
+            type: 'cards',
+            items: [
+              {
+                title: 'Complete error reference',
+                text: 'Protocol envelopes, all built-in gateway codes, normalized task error catalog and retry rules.',
+                href: '/docs/api/errors',
+              },
             ],
           },
         ],
@@ -1916,18 +1942,32 @@ const zh: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: '错误响应采用兼容 OpenAI 的结构。上游错误在可能时会统一标准化，并记录到使用日志。',
+            text: '网关自身生成的错误使用 `{"error": {"message", "type", "param", "code"}}` 结构，其中 `type` 为 `new_api_error`，并包含稳定错误码 `code`；Anthropic Messages 使用 `{"type": "error", "error": {"type", "message"}}`，任务接口使用 `{"code", "message", "data"}`。上游错误在可能时会标准化或保留原始错误码透传，并记录到使用日志。',
           },
-          { type: 'code', label: 'json', code: CODE_ERROR },
+          { type: 'code', label: '网关错误 JSON', code: CODE_ERROR },
           {
             type: 'table',
-            headers: ['状态码', '含义', '处理建议'],
+            headers: ['状态码', '典型错误码', '含义', '处理建议'],
             rows: [
-              ['400', '请求参数无效', '检查模型名、JSON 请求体和必填字段'],
-              ['401', 'API Key 缺失或无效', '检查 Authorization / x-api-key 请求头'],
-              ['403', '密钥、分组或模型无权使用', '检查令牌分组、可用分组和模型限制'],
-              ['429', '触发限流或额度用完', '按窗口退避重试或充值'],
-              ['502 / 503 / 504', '上游错误、无可用渠道或超时', '检查渠道健康、上游状态和日志'],
+              ['400', 'invalid_request / model_price_error', '请求参数无效、协议转换失败或模型价格配置无效', '检查模型名、JSON 请求体、必填字段和定价配置'],
+              ['401', 'token invalid / authentication_error', 'API Key 缺失、无效或任务鉴权失败', '检查 Authorization、x-api-key 或 x-goog-api-key 请求头以及令牌状态'],
+              ['403', 'access_denied / insufficient_user_quota', '密钥、IP、分组、模型或额度不允许', '检查令牌分组、可用分组、模型限制、IP 白名单和余额'],
+              ['402', 'task.failed.insufficient_quota', '归一化后的上游任务额度或积分不足', '稍后重试或检查上游渠道余额'],
+              ['404 / 503', 'model_not_found / task_not_found', '模型未配置或没有已启用渠道服务该模型', '检查模型名、分组、渠道状态和模型列表'],
+              ['408', 'channel:response_time_exceeded', '上游响应时间超过阈值', '退避后重试并检查上游延迟'],
+              ['413', 'read_request_body_failed', '请求体超过 MAX_REQUEST_BODY_MB', '减小请求体或提高上限'],
+              ['429', 'rate limit / task.failed.rate_limited', '触发限流或上游繁忙', '按提示窗口退避重试或使用指数退避'],
+              ['500 / 502 / 503 / 504', '上游、渠道或超时错误', '上游错误、无可用渠道、超时或内部失败', '检查渠道健康、上游状态和日志，并退避重试'],
+            ],
+          },
+          {
+            type: 'cards',
+            items: [
+              {
+                title: '完整错误参考',
+                text: '查看各协议错误结构、全部网关内置错误码、任务错误归一化目录与重试规则。',
+                href: '/docs/api/errors',
+              },
             ],
           },
         ],
@@ -2854,18 +2894,32 @@ const zhTW: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: '錯誤回應採用相容 OpenAI 的結構。上游錯誤在可能時會統一標準化，並記錄到使用日誌。',
+            text: '閘道自行產生的錯誤使用 `{"error": {"message", "type", "param", "code"}}` 結構，其中 `type` 為 `new_api_error`，並包含穩定錯誤碼 `code`；Anthropic Messages 使用 `{"type": "error", "error": {"type", "message"}}`，任務介面使用 `{"code", "message", "data"}`。上游錯誤在可識別時會正規化或保留原始錯誤碼透傳，並記錄到使用日誌。',
           },
-          { type: 'code', label: 'json', code: CODE_ERROR },
+          { type: 'code', label: '閘道錯誤 JSON', code: CODE_ERROR },
           {
             type: 'table',
-            headers: ['狀態碼', '含義', '處理建議'],
+            headers: ['狀態碼', '典型錯誤碼', '含義', '處理建議'],
             rows: [
-              ['400', '請求參數無效', '檢查模型名稱、JSON 請求體和必填欄位'],
-              ['401', 'API Key 缺少或無效', '檢查 Authorization / x-api-key 標頭'],
-              ['403', '金鑰、分組或模型無權使用', '檢查權杖分組、可用分組和模型限制'],
-              ['429', '觸發限流或額度用完', '依視窗退避重試或儲值'],
-              ['502 / 503 / 504', '上游錯誤、無可用渠道或逾時', '檢查渠道健康、上游狀態和日誌'],
+              ['400', 'invalid_request / model_price_error', '請求參數無效、協定轉換失敗或模型價格設定無效', '檢查模型名稱、JSON 請求內容、必填欄位與定價設定'],
+              ['401', 'token invalid / authentication_error', 'API Key 缺少、無效或任務驗證失敗', '檢查 Authorization、x-api-key 或 x-goog-api-key 標頭以及權杖狀態'],
+              ['403', 'access_denied / insufficient_user_quota', '金鑰、IP、分組、模型或額度不允許', '檢查權杖分組、可用分組、模型限制、IP 白名單與餘額'],
+              ['402', 'task.failed.insufficient_quota', '正規化後的上游任務額度或積分不足', '稍後重試或檢查上游渠道餘額'],
+              ['404 / 503', 'model_not_found / task_not_found', '模型未設定或沒有已啟用渠道服務該模型', '檢查模型名稱、分組、渠道狀態與模型清單'],
+              ['408', 'channel:response_time_exceeded', '上游回應時間超過門檻', '退避後重試並檢查上游延遲'],
+              ['413', 'read_request_body_failed', '請求內容超過 MAX_REQUEST_BODY_MB', '減小請求內容或提高上限'],
+              ['429', 'rate limit / task.failed.rate_limited', '觸發限流或上游繁忙', '依提示視窗退避重試或使用指數退避'],
+              ['500 / 502 / 503 / 504', '上游、渠道或逾時錯誤', '上游錯誤、無可用渠道、逾時或內部失敗', '檢查渠道健康、上游狀態與日誌，並退避重試'],
+            ],
+          },
+          {
+            type: 'cards',
+            items: [
+              {
+                title: '完整錯誤參考',
+                text: '查看各協定錯誤結構、全部閘道內建錯誤碼、任務錯誤正規化目錄與重試規則。',
+                href: '/docs/api/errors',
+              },
             ],
           },
         ],
@@ -3212,9 +3266,9 @@ const zhTW: DocPage[] = [
 ]
 
 const docsByLocale: Record<DocsLocale, DocPage[]> = {
-  en,
-  'zh-CN': zh,
-  'zh-TW': zhTW,
+  en: [...en, ...errorDocPages.en],
+  'zh-CN': [...zh, ...errorDocPages['zh-CN']],
+  'zh-TW': [...zhTW, ...errorDocPages['zh-TW']],
 }
 
 export function docsLocaleFor(locale: Locale): DocsLocale {

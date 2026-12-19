@@ -113,6 +113,7 @@ func InitRoutes(router *gin.Engine) {
 	}
 	router.GET("/api/custom/public/model-docs", middleware.DisableCache(), customhttp.GetPublicModelDocs)
 	router.GET("/api/custom/public/model-protocols", middleware.DisableCache(), customhttp.GetPublicModelProtocols)
+	router.GET("/api/custom/public/error-catalog", middleware.DisableCache(), customhttp.GetErrorCatalog)
 	router.GET("/assets/:id", customhttp.ServePublicAsset)
 	router.GET("/custom/metrics", middleware.DisableCache(), customhttp.ServeMetrics)
 }

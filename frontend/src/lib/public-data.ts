@@ -53,6 +53,14 @@ export type PublicModel = {
   doc?: PublicModelDoc
 }
 
+export type PublicErrorCatalogItem = {
+  code: string
+  category: string
+  retryable: boolean
+  http_status: number
+  messages: Record<string, string>
+}
+
 export type PublicStatus = {
   systemName: string
   logo: string
@@ -403,6 +411,34 @@ export async function getPublicModelProtocols(
     protocols,
   }
 }
+
+export const getPublicErrorCatalog = cache(async (): Promise<PublicErrorCatalogItem[]> => {
+  const payload = asRecord(await fetchJson('/api/custom/public/error-catalog', 60))
+  const items = asRecord(payload?.data)?.items
+  if (!Array.isArray(items)) return []
+  const catalog: PublicErrorCatalogItem[] = []
+  for (const item of items) {
+    const record = asRecord(item)
+    if (!record) continue
+    const code = asString(record.code)
+    if (!code) continue
+    const rawMessages = asRecord(record.messages)
+    const messages: Record<string, string> = {}
+    if (rawMessages) {
+      for (const [key, value] of Object.entries(rawMessages)) {
+        if (typeof value === 'string') messages[key] = value
+      }
+    }
+    catalog.push({
+      code,
+      category: asString(record.category, 'unknown'),
+      retryable: record.retryable === true,
+      http_status: asNumber(record.http_status, 500),
+      messages,
+    })
+  }
+  return catalog
+})
 
 export async function getPublicRankings(): Promise<RankingRow[]> {
   const payload = asRecord(await fetchJson('/api/rankings?period=week'))

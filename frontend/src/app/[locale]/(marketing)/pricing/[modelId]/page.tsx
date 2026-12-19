@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { ModelDetail } from '@/features/pricing/model-detail'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getPublicModelProtocols, getPublicPricing } from '@/lib/public-data'
+import { readSeoConfig, siteOrigin } from '@/lib/seo/store'
 
 export async function generateMetadata(props: {
   params: Promise<{ locale: string; modelId: string }>
@@ -30,7 +31,10 @@ export default async function Page(props: {
 }) {
   const { locale, modelId } = await props.params
   if (!isLocale(locale)) notFound()
-  const models = await getPublicPricing()
+  const [models, seoConfig] = await Promise.all([
+    getPublicPricing(),
+    readSeoConfig(),
+  ])
   const model = models.find((item) => item.id === modelId)
   if (!model) notFound()
   const protocols = await getPublicModelProtocols(model.name)
@@ -45,6 +49,7 @@ export default async function Page(props: {
       locale={locale}
       model={model}
       related={related.length ? related : fallbackRelated}
+      origin={siteOrigin(seoConfig)}
       protocols={protocols}
     />
   )

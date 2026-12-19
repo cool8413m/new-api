@@ -191,7 +191,7 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
   }
 
   const exampleModel = filtered[0]?.name ?? props.models[0]?.name ?? 'gpt-4o'
-  const origin = (props.origin ?? '').replace(/\/$/, '')
+  const origin = (props.origin ?? 'http://localhost:3001').replace(/\/$/, '')
   const itemListLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -518,7 +518,7 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
                   </p>
                 </div>
                 <pre className='overflow-x-auto rounded-md border border-line bg-[#0d1210] p-4 text-[10.5px] leading-6 text-[#c9d5ce]'>
-                  <code>{`curl https://your-gateway.example.com/v1/chat/completions \\
+                  <code>{`curl ${origin}/v1/chat/completions \\
   -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{

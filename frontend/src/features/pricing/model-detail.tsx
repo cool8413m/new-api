@@ -41,7 +41,7 @@ function buildModelExamples(
   protocols: PublicModelProtocols | null | undefined,
   t: (key: string) => string
 ): GeneratedExample[] {
-  const base = (origin || 'https://your-gateway.example.com').replace(/\/$/, '')
+  const base = (origin || 'http://localhost:3001').replace(/\/$/, '')
   const name = model.name
   const endpoint = (path: string) =>
     `${base}${path.startsWith('/') ? path : `/${path}`}`

@@ -2,6 +2,10 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { DocsPage } from '@/features/docs/docs-page'
+import {
+  DEFAULT_DOC_SLUG,
+  findDocPage,
+} from '@/features/docs/docs-content'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getMessages } from '@/i18n/messages'
 import { pageMetadata } from '@/lib/seo/page-metadata'
@@ -12,11 +16,14 @@ export async function generateMetadata(props: {
   const { locale } = await props.params
   const safe: Locale = isLocale(locale) ? locale : 'en'
   const messages = getMessages(safe)
+  const page = findDocPage(safe, DEFAULT_DOC_SLUG)
   return pageMetadata({
     locale: safe,
     path: '/docs',
-    fallbackTitle: messages['docs.metaTitle'] ?? 'Docs — integrate this gateway',
+    fallbackTitle:
+      page?.title ?? messages['docs.metaTitle'] ?? 'Docs — integrate this gateway',
     fallbackDescription:
+      page?.description ??
       messages['docs.metaDescription'] ??
       'Authentication, endpoints, streaming, errors and provider setup for this deployment.',
   })

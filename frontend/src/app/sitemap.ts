@@ -1,5 +1,10 @@
 import type { MetadataRoute } from 'next'
 
+import {
+  DEFAULT_DOC_SLUG,
+  docPath,
+  getDocsPages,
+} from '@/features/docs/docs-content'
 import { modelSlug, providerSlug } from '@/lib/model-path'
 import { getPublicPricing } from '@/lib/public-data'
 import { readSeoConfig, siteOrigin } from '@/lib/seo/store'
@@ -37,6 +42,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: page.priority,
         alternates: { languages: languageAlternates },
       })
+    }
+  }
+
+  const docsConfig = config.pages.find((page) => page.path === '/docs')
+  if (docsConfig && !docsConfig.noindex) {
+    const docPages = getDocsPages('en')
+      .filter((page) => page.slug !== DEFAULT_DOC_SLUG)
+      .map((page) => docPath(page.slug))
+    const docAlternates = (path: string) =>
+      Object.fromEntries(locales.map((item) => [item, `${origin}/${item}${path}`]))
+    for (const locale of locales) {
+      for (const docsPath of docPages) {
+        entries.push({
+          url: `${origin}/${locale}${docsPath}`,
+          lastModified: now,
+          changeFrequency: docsConfig.changeFrequency,
+          priority: Math.min(0.75, docsConfig.priority),
+          alternates: { languages: docAlternates(docsPath) },
+        })
+      }
     }
   }
 

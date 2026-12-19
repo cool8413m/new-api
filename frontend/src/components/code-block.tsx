@@ -3,7 +3,10 @@
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 
+import { useI18n } from '@/i18n/provider'
+
 export function CodeBlock(props: { code: string; label?: string }) {
+  const { t } = useI18n()
   const [copied, setCopied] = useState(false)
 
   async function copy() {
@@ -28,7 +31,7 @@ export function CodeBlock(props: { code: string; label?: string }) {
           className='inline-flex items-center gap-1.5 rounded-[4px] px-2 py-1 text-[10px] text-muted transition-colors hover:bg-white/5 hover:text-ink'
         >
           {copied ? <Check className='size-3 text-success' /> : <Copy className='size-3' />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t('common.copied') : t('common.copy')}
         </button>
       </div>
       <pre className='overflow-x-auto px-4 py-4 font-mono text-[11.5px] leading-7 text-[#c9d5ce]'>

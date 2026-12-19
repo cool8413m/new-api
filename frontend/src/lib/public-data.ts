@@ -287,7 +287,11 @@ export async function getPublicPricing(options?: { fallback?: boolean }): Promis
     models.push({
       id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       name,
-      provider: vendorNames.get(vendorId) ?? fallback?.provider ?? asString(record.owner_by, 'Other'),
+      provider:
+        vendorNames.get(vendorId) ||
+        asString(record.owner_by) ||
+        fallback?.provider ||
+        'Other',
       description: asString(record.description, fallback?.description ?? ''),
       icon: asString(record.icon) || undefined,
       input,

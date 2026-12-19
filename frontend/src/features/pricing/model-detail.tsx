@@ -7,6 +7,7 @@ import { ProviderMark } from '@/components/provider-mark'
 import { Badge, StatusDot } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { localePath, type Locale } from '@/i18n/config'
 import { getMessages } from '@/i18n/messages'
 import { modelSlug, providerSlug } from '@/lib/model-path'
@@ -21,22 +22,35 @@ function seeded(id: string) {
 }
 
 type GeneratedExample = {
+  id: string
   title: string
   language: string
   code: string
 }
+
+const chatProtocolEndpoints = new Set([
+  'openai',
+  'openai-response',
+  'anthropic',
+  'gemini',
+])
 
 function buildModelExamples(model: PublicModel, origin: string): GeneratedExample[] {
   const base = (origin || 'https://your-gateway.example.com').replace(/\/$/, '')
   const name = model.name
   const endpoints = model.endpoints.length > 0 ? model.endpoints : ['openai']
   const examples: GeneratedExample[] = []
+  const supportsChatProtocols = endpoints.some((endpoint) =>
+    chatProtocolEndpoints.has(endpoint)
+  )
 
-  if (endpoints.includes('openai')) {
-    examples.push({
-      title: 'OpenAI Chat Completions',
-      language: 'curl',
-      code: `curl ${base}/v1/chat/completions \\
+  if (supportsChatProtocols) {
+    examples.push(
+      {
+        id: 'openai-chat',
+        title: 'OpenAI Chat Completions',
+        language: 'curl',
+        code: `curl ${base}/v1/chat/completions \\
   -H "Authorization: Bearer $NEW_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -44,26 +58,24 @@ function buildModelExamples(model: PublicModel, origin: string): GeneratedExampl
     "messages": [{ "role": "user", "content": "Hello" }],
     "stream": false
   }'`,
-    })
-  }
-  if (endpoints.includes('openai-response')) {
-    examples.push({
-      title: 'OpenAI Responses',
-      language: 'curl',
-      code: `curl ${base}/v1/responses \\
+      },
+      {
+        id: 'openai-responses',
+        title: 'OpenAI Responses',
+        language: 'curl',
+        code: `curl ${base}/v1/responses \\
   -H "Authorization: Bearer $NEW_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "${name}",
     "input": "Hello"
   }'`,
-    })
-  }
-  if (endpoints.includes('anthropic')) {
-    examples.push({
-      title: 'Anthropic Messages',
-      language: 'curl',
-      code: `curl ${base}/v1/messages \\
+      },
+      {
+        id: 'anthropic-messages',
+        title: 'Anthropic Messages',
+        language: 'curl',
+        code: `curl ${base}/v1/messages \\
   -H "x-api-key: $NEW_API_KEY" \\
   -H "anthropic-version: 2023-06-01" \\
   -H "Content-Type: application/json" \\
@@ -72,21 +84,22 @@ function buildModelExamples(model: PublicModel, origin: string): GeneratedExampl
     "max_tokens": 1024,
     "messages": [{ "role": "user", "content": "Hello" }]
   }'`,
-    })
-  }
-  if (endpoints.includes('gemini')) {
-    examples.push({
-      title: 'Gemini generateContent',
-      language: 'curl',
-      code: `curl "${base}/v1beta/models/${encodeURIComponent(name)}:generateContent?key=$NEW_API_KEY" \\
+      },
+      {
+        id: 'gemini-generate-content',
+        title: 'Gemini generateContent',
+        language: 'curl',
+        code: `curl "${base}/v1beta/models/${encodeURIComponent(name)}:generateContent?key=$NEW_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "contents": [{ "role": "user", "parts": [{ "text": "Hello" }] }]
   }'`,
-    })
+      }
+    )
   }
   if (endpoints.includes('embeddings')) {
     examples.push({
+      id: 'embeddings',
       title: 'OpenAI Embeddings',
       language: 'curl',
       code: `curl ${base}/v1/embeddings \\
@@ -97,6 +110,7 @@ function buildModelExamples(model: PublicModel, origin: string): GeneratedExampl
   }
   if (endpoints.includes('image-generation')) {
     examples.push({
+      id: 'images',
       title: 'OpenAI Images',
       language: 'curl',
       code: `curl ${base}/v1/images/generations \\
@@ -107,6 +121,7 @@ function buildModelExamples(model: PublicModel, origin: string): GeneratedExampl
   }
   if (endpoints.includes('jina-rerank')) {
     examples.push({
+      id: 'rerank',
       title: 'Rerank',
       language: 'curl',
       code: `curl ${base}/v1/rerank \\
@@ -117,6 +132,7 @@ function buildModelExamples(model: PublicModel, origin: string): GeneratedExampl
   }
   if (examples.length === 0) {
     examples.push({
+      id: 'openai-chat',
       title: 'OpenAI Chat Completions',
       language: 'curl',
       code: `curl ${base}/v1/chat/completions \\
@@ -233,16 +249,19 @@ export function ModelDetail(props: {
         <PriceCard label={t('pricing.cache')} value={props.model.cache} suffix='/ 1M' muted />
       </div>
 
-      {doc?.content ? (
-        <Card className='mt-4'>
-          <CardHeader>
-            <CardTitle>{t('models.documentation')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <MarkdownDoc content={doc.content} />
-          </CardContent>
-        </Card>
-      ) : null}
+      <Card className='mt-4'>
+        <CardHeader>
+          <CardTitle>{t('models.documentation')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <MarkdownDoc
+            content={
+              doc?.content ||
+              `# ${props.model.name}\n\n${t('models.fallbackDoc')}`
+            }
+          />
+        </CardContent>
+      </Card>
 
       {doc?.geo_summary || faq.length > 0 ? (
         <Card className='mt-4'>
@@ -309,30 +328,41 @@ export function ModelDetail(props: {
         </Card>
       </div>
 
-      <div className='mt-4 space-y-4'>
+      <div className='mt-4'>
         <div className='flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between'>
           <div>
-            <h2 className='text-[15px] font-medium'>{t('models.examples')}</h2>
-            <p className='mt-1 text-[11px] text-muted'>{t('models.autoGenerated')}</p>
+            <h2 className='text-[15px] font-medium'>{t('models.protocolDocs')}</h2>
+            <p className='mt-1 text-[11px] text-muted'>{t('models.protocolHint')}</p>
           </div>
         </div>
-        {examples.map((example, index) => (
-          <Card key={index} className='overflow-hidden'>
-            <CardHeader>
-              <div>
-                <CardTitle>{example.title}</CardTitle>
-                {example.language ? (
-                  <p className='mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-subtle'>
-                    {example.language}
-                  </p>
-                ) : null}
-              </div>
-            </CardHeader>
-            <pre className='overflow-x-auto border-t border-line bg-[#0d1210] px-5 py-4 text-[11.5px] leading-7 text-[#c9d5ce]'>
-              <code>{example.code}</code>
-            </pre>
-          </Card>
-        ))}
+        <Tabs defaultValue={examples[0]?.id} className='mt-4'>
+          <TabsList className='flex h-auto w-full flex-wrap justify-start gap-1'>
+            {examples.map((example) => (
+              <TabsTrigger key={example.id} value={example.id}>
+                {example.title}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {examples.map((example) => (
+            <TabsContent key={example.id} value={example.id} className='mt-3'>
+              <Card className='overflow-hidden'>
+                <CardHeader>
+                  <div>
+                    <CardTitle>{example.title}</CardTitle>
+                    {example.language ? (
+                      <p className='mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-subtle'>
+                        {example.language}
+                      </p>
+                    ) : null}
+                  </div>
+                </CardHeader>
+                <pre className='overflow-x-auto border-t border-line bg-[#0d1210] px-5 py-4 text-[11.5px] leading-7 text-[#c9d5ce]'>
+                  <code>{example.code}</code>
+                </pre>
+              </Card>
+            </TabsContent>
+          ))}
+        </Tabs>
       </div>
 
       <script

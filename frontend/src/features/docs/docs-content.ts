@@ -216,7 +216,7 @@ const CODE_SEEDANCE_NATIVE = `curl {{origin}}/api/v3/contents/generations/tasks 
 const CODE_ERROR = `{
   "error": {
     "message": "Model {{model}} has not been priced by the administrator yet. Please contact the site administrator to enable this model. (request id: 202612191200001234567890abcdef12)",
-    "type": "new_api_error",
+    "type": "api_error",
     "param": "",
     "code": "model_price_error"
   }
@@ -895,7 +895,7 @@ const en: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: 'Gateway-generated errors use the `{"error": {"message", "type", "param", "code"}}` envelope with `type: "new_api_error"` and a stable `code`. Anthropic Messages uses `{"type": "error", "error": {"type", "message"}}`, and task endpoints use `{"code", "message", "data"}`. Upstream errors are normalized or passed through with their original code when possible and recorded in the usage log.',
+            text: 'Gateway-generated errors use the `{"error": {"message", "type", "param", "code"}}` envelope with `type: "api_error"` and a stable `code`. Anthropic Messages uses `{"type": "error", "error": {"type", "message"}}`, and task endpoints use `{"code", "message", "data"}`. Upstream errors are normalized or passed through with their original code when possible and recorded in the usage log.',
           },
           { type: 'code', label: 'gateway error json', code: CODE_ERROR },
           {
@@ -1942,7 +1942,7 @@ const zh: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: '网关自身生成的错误使用 `{"error": {"message", "type", "param", "code"}}` 结构，其中 `type` 为 `new_api_error`，并包含稳定错误码 `code`；Anthropic Messages 使用 `{"type": "error", "error": {"type", "message"}}`，任务接口使用 `{"code", "message", "data"}`。上游错误在可能时会标准化或保留原始错误码透传，并记录到使用日志。',
+            text: '网关自身生成的错误使用 `{"error": {"message", "type", "param", "code"}}` 结构，其中 `type` 为 `api_error`，并包含稳定错误码 `code`；Anthropic Messages 使用 `{"type": "error", "error": {"type", "message"}}`，任务接口使用 `{"code", "message", "data"}`。上游错误在可能时会标准化或保留原始错误码透传，并记录到使用日志。',
           },
           { type: 'code', label: '网关错误 JSON', code: CODE_ERROR },
           {
@@ -2894,7 +2894,7 @@ const zhTW: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: '閘道自行產生的錯誤使用 `{"error": {"message", "type", "param", "code"}}` 結構，其中 `type` 為 `new_api_error`，並包含穩定錯誤碼 `code`；Anthropic Messages 使用 `{"type": "error", "error": {"type", "message"}}`，任務介面使用 `{"code", "message", "data"}`。上游錯誤在可識別時會正規化或保留原始錯誤碼透傳，並記錄到使用日誌。',
+            text: '閘道自行產生的錯誤使用 `{"error": {"message", "type", "param", "code"}}` 結構，其中 `type` 為 `api_error`，並包含穩定錯誤碼 `code`；Anthropic Messages 使用 `{"type": "error", "error": {"type", "message"}}`，任務介面使用 `{"code", "message", "data"}`。上游錯誤在可識別時會正規化或保留原始錯誤碼透傳，並記錄到使用日誌。',
           },
           { type: 'code', label: '閘道錯誤 JSON', code: CODE_ERROR },
           {

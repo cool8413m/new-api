@@ -5,7 +5,7 @@ import type { DocErrorCatalogItem, DocPage, DocsLocale } from './docs-content'
 const ERROR_ENVELOPE = `{
   "error": {
     "message": "Model {{model}} has not been priced by the administrator yet. Please contact the site administrator to enable this model. (request id: 202612191200001234567890abcdef12)",
-    "type": "new_api_error",
+    "type": "api_error",
     "param": "",
     "code": "model_price_error"
   }
@@ -14,12 +14,12 @@ const ERROR_ENVELOPE = `{
 const CLAUDE_ERROR = `{
   "type": "error",
   "error": {
-    "type": "new_api_error",
+    "type": "api_error",
     "message": "Model {{model}} has not been priced by the administrator yet. Please contact the site administrator to enable this model. (request id: 202612191200001234567890abcdef12)"
   }
 }`
 
-const STREAM_ERROR = `data: {"error":{"message":"The upstream service is temporarily unavailable. Please try again later. (request id: 202612191200001234567890abcdef12)","type":"new_api_error","param":"","code":"do_request_failed"}}
+const STREAM_ERROR = `data: {"error":{"message":"The upstream service is temporarily unavailable. Please try again later. (request id: 202612191200001234567890abcdef12)","type":"api_error","param":"","code":"do_request_failed"}}
 
 data: [DONE]`
 
@@ -36,7 +36,7 @@ const WEBSOCKET_ERROR = `{
   "stream_id": "stream_xxx",
   "error": {
     "message": "No available channel for model {{model}} under group default (distributor) (request id: 202612191200001234567890abcdef12)",
-    "type": "new_api_error",
+    "type": "api_error",
     "param": "",
     "code": "model_not_found"
   }
@@ -56,14 +56,14 @@ const en: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: 'All relay endpoints return a machine-readable `code` and a human-readable `message`. Gateway-generated errors use `type: "new_api_error"` and include the request ID in the message. Upstream errors are passed through with their original `type` and `code` when possible; sensitive upstream addresses are masked.',
+            text: 'All relay endpoints return a machine-readable `code` and a human-readable `message`. Gateway-generated errors use `type: "api_error"` and include the request ID in the message. Upstream errors are passed through with their original `type` and `code` when possible; sensitive upstream addresses are masked.',
           },
           { type: 'code', label: 'gateway error json', code: ERROR_ENVELOPE },
           {
             type: 'list',
             items: [
               '**message**: localized description. Gateway-generated errors append `(request id: <id>)`.',
-              '**type**: usually `new_api_error` for gateway errors; upstream providers may use their own type such as `invalid_request_error`.',
+              '**type**: usually `api_error` for gateway errors; upstream providers may use their own type such as `invalid_request_error`.',
               '**param**: offending parameter when known; may be an empty string or omitted at the middleware stage.',
               '**code**: stable error code to branch on. Gateway-defined codes are listed below; upstream errors may return a provider code.',
               '**X-Oneapi-Request-Id**: response header carrying the request ID. Include it in support requests and server log searches.',
@@ -90,7 +90,7 @@ const en: DocPage[] = [
             rows: [
               [
                 'OpenAI Chat / Responses / Embeddings / Images / Video / Rerank / Gemini-compatible `/v1beta` routes',
-                '`{"error": {"message": "...", "type": "new_api_error", "param": "", "code": "..."}}`',
+                '`{"error": {"message": "...", "type": "api_error", "param": "", "code": "..."}}`',
               ],
               [
                 'Anthropic Messages (`/v1/messages`)',
@@ -294,14 +294,14 @@ const zh: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: '所有转发接口都会返回机器可读的 `code` 和人类可读的 `message`。网关自身生成的错误使用 `type: "new_api_error"`，并在消息中附带请求 ID。上游错误在可以识别时会保留原始 `type` 与 `code` 透传，同时隐藏敏感的上游地址。',
+            text: '所有转发接口都会返回机器可读的 `code` 和人类可读的 `message`。网关自身生成的错误使用 `type: "api_error"`，并在消息中附带请求 ID。上游错误在可以识别时会保留原始 `type` 与 `code` 透传，同时隐藏敏感的上游地址。',
           },
           { type: 'code', label: '网关错误 JSON', code: ERROR_ENVELOPE },
           {
             type: 'list',
             items: [
               '**message**：本地化后的错误描述。网关生成的错误会追加 `(request id: <id>)`。',
-              '**type**：网关错误通常为 `new_api_error`；上游提供商可能返回自己的类型，例如 `invalid_request_error`。',
+              '**type**：网关错误通常为 `api_error`；上游提供商可能返回自己的类型，例如 `invalid_request_error`。',
               '**param**：已知出错参数时返回；中间件阶段可能为空字符串或不返回该字段。',
               '**code**：用于程序分支判断的稳定错误码。网关定义的内置错误码见下文；上游错误可能返回提供商自己的错误码。',
               '**X-Oneapi-Request-Id**：响应头中的请求 ID。联系管理员或在服务端日志中查询问题时请提供该值。',
@@ -328,7 +328,7 @@ const zh: DocPage[] = [
             rows: [
               [
                 'OpenAI Chat / Responses / Embeddings / Images / Video / Rerank / Gemini 兼容 `/v1beta` 路由',
-                '`{"error": {"message": "...", "type": "new_api_error", "param": "", "code": "..."}}`',
+                '`{"error": {"message": "...", "type": "api_error", "param": "", "code": "..."}}`',
               ],
               [
                 'Anthropic Messages（`/v1/messages`）',
@@ -532,14 +532,14 @@ const zhTW: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: '所有轉發介面都會回傳機器可讀的 `code` 與人類可讀的 `message`。閘道自行產生的錯誤使用 `type: "new_api_error"`，並在訊息中附帶請求 ID。上游錯誤在可識別時會保留原始 `type` 與 `code` 透傳，同時隱藏敏感的上游位址。',
+            text: '所有轉發介面都會回傳機器可讀的 `code` 與人類可讀的 `message`。閘道自行產生的錯誤使用 `type: "api_error"`，並在訊息中附帶請求 ID。上游錯誤在可識別時會保留原始 `type` 與 `code` 透傳，同時隱藏敏感的上游位址。',
           },
           { type: 'code', label: '閘道錯誤 JSON', code: ERROR_ENVELOPE },
           {
             type: 'list',
             items: [
               '**message**：本地化後的錯誤描述。閘道錯誤會附加 `(request id: <id>)`。',
-              '**type**：閘道錯誤通常為 `new_api_error`；上游供應商可能回傳自己的類型，例如 `invalid_request_error`。',
+              '**type**：閘道錯誤通常為 `api_error`；上游供應商可能回傳自己的類型，例如 `invalid_request_error`。',
               '**param**：已知出錯參數時回傳；中介層階段可能為空字串或不回傳該欄位。',
               '**code**：供程式分支判斷的穩定錯誤碼。閘道定義的內建錯誤碼見下文；上游錯誤可能回傳供應商自己的錯誤碼。',
               '**X-Oneapi-Request-Id**：回應標頭中的請求 ID。聯絡管理員或在伺服器日誌查詢問題時請提供此值。',
@@ -566,7 +566,7 @@ const zhTW: DocPage[] = [
             rows: [
               [
                 'OpenAI Chat / Responses / Embeddings / Images / Video / Rerank / Gemini 相容 `/v1beta` 路由',
-                '`{"error": {"message": "...", "type": "new_api_error", "param": "", "code": "..."}}`',
+                '`{"error": {"message": "...", "type": "api_error", "param": "", "code": "..."}}`',
               ],
               [
                 'Anthropic Messages（`/v1/messages`）',

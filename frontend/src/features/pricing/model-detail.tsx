@@ -69,7 +69,7 @@ function buildModelExamples(
             title,
             language: 'curl',
             code: `curl ${path} \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "${name}",
@@ -85,7 +85,7 @@ function buildModelExamples(
               .replace(':id', '$TASK_ID')
           : ''
         const queryExample = queryPath
-          ? `\n\n# Query task status\ncurl ${queryPath} \\\n  -H "Authorization: Bearer $NEW_API_KEY"`
+          ? `\n\n# Query task status\ncurl ${queryPath} \\\n  -H "Authorization: Bearer $API_KEY"`
           : ''
         examples.push({
           id: `task-${index}-native`,
@@ -93,7 +93,7 @@ function buildModelExamples(
           language: 'curl',
           code: `# Submit video generation task
 curl ${path} \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "${name}",
@@ -113,7 +113,7 @@ curl ${path} \\
           title: t('models.protocol.openaiVideo'),
           language: 'curl',
           code: `curl ${path} \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "${name}",
@@ -130,7 +130,7 @@ curl ${path} \\
           title: t('models.protocol.openaiImage'),
           language: 'curl',
           code: `curl ${path} \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "${name}",
@@ -164,7 +164,7 @@ curl ${path} \\
           title: t('models.protocol.openaiResponses'),
           language: 'curl',
           code: `curl ${path} \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '${body}'`,
         })
@@ -186,7 +186,7 @@ curl ${path} \\
         title: 'OpenAI Chat Completions',
         language: 'curl',
         code: `curl ${base}/v1/chat/completions \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "${name}",
@@ -199,7 +199,7 @@ curl ${path} \\
         title: t('models.protocol.openaiResponses'),
         language: 'curl',
         code: `curl ${base}/v1/responses \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "${name}",
@@ -211,7 +211,7 @@ curl ${path} \\
         title: 'Anthropic Messages',
         language: 'curl',
         code: `curl ${base}/v1/messages \\
-  -H "x-api-key: $NEW_API_KEY" \\
+  -H "x-api-key: $API_KEY" \\
   -H "anthropic-version: 2023-06-01" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -224,7 +224,7 @@ curl ${path} \\
         id: 'gemini-generate-content',
         title: 'Gemini generateContent',
         language: 'curl',
-        code: `curl "${base}/v1beta/models/${encodeURIComponent(name)}:generateContent?key=$NEW_API_KEY" \\
+        code: `curl "${base}/v1beta/models/${encodeURIComponent(name)}:generateContent?key=$API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "contents": [{ "role": "user", "parts": [{ "text": "Hello" }] }]
@@ -238,7 +238,7 @@ curl ${path} \\
       title: 'OpenAI Embeddings',
       language: 'curl',
       code: `curl ${base}/v1/embeddings \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "model": "${name}", "input": "Hello" }'`,
     })
@@ -249,7 +249,7 @@ curl ${path} \\
       title: t('models.protocol.openaiImage'),
       language: 'curl',
       code: `curl ${base}/v1/images/generations \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "model": "${name}", "prompt": "A minimal gateway control plane", "size": "1024x1024" }'`,
     })
@@ -260,7 +260,7 @@ curl ${path} \\
       title: 'Rerank',
       language: 'curl',
       code: `curl ${base}/v1/rerank \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "model": "${name}", "query": "gateway", "documents": ["model routing", "billing"] }'`,
     })
@@ -271,7 +271,7 @@ curl ${path} \\
       title: 'OpenAI Chat Completions',
       language: 'curl',
       code: `curl ${base}/v1/chat/completions \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "model": "${name}", "messages": [{ "role": "user", "content": "Hello" }] }'`,
     })

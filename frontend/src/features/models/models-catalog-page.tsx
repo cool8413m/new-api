@@ -519,7 +519,7 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
                 </div>
                 <pre className='overflow-x-auto rounded-md border border-line bg-[#0d1210] p-4 text-[10.5px] leading-6 text-[#c9d5ce]'>
                   <code>{`curl https://your-gateway.example.com/v1/chat/completions \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "${exampleModel}",

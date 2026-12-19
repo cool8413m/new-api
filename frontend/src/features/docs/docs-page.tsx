@@ -307,7 +307,7 @@ export async function DocsPage(props: { locale: Locale }) {
   const model = models[0]
 
   const curlChat = `curl ${origin}/v1/chat/completions \\
-  -H "Authorization: Bearer $NEW_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "${model?.id ?? 'gpt-5.2'}",
@@ -318,12 +318,12 @@ export async function DocsPage(props: { locale: Locale }) {
   }'`
 
   const curlModels = `curl ${origin}/v1/models \\
-  -H "Authorization: Bearer $NEW_API_KEY"`
+  -H "Authorization: Bearer $API_KEY"`
 
   const nodeExample = `import OpenAI from "openai";
 
 const client = new OpenAI({
-  apiKey: process.env.NEW_API_KEY,
+  apiKey: process.env.API_KEY,
   baseURL: "${origin}/v1",
 });
 
@@ -437,7 +437,7 @@ const completion = await client.chat.completions.create({
               ))}
             </ol>
             <div className='mt-5'>
-              <CodeBlock label='headers' code={`Authorization: Bearer $NEW_API_KEY\nContent-Type: application/json`} />
+              <CodeBlock label='headers' code={`Authorization: Bearer $API_KEY\nContent-Type: application/json`} />
             </div>
           </DocSection>
 

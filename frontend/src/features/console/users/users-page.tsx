@@ -161,22 +161,49 @@ export function UsersPage() {
     setFormOpen(true)
   }
 
-  async function saveUser(proof?: string) {
+  async function saveUser(proofs: { create?: string; update?: string; manage?: string } = {}) {
     if (!form.username.trim()) return
     const creatingAdmin = !editing && Number(form.role) >= 10
     const resettingPassword = Boolean(editing && form.password)
-    if (!proof && (creatingAdmin || resettingPassword)) {
+    const roleAction =
+      editing && superAdmin && editing.role < 100 && Number(form.role) !== editing.role
+        ? Number(form.role) === 10
+          ? 'promote'
+          : 'demote'
+        : null
+
+    if (creatingAdmin && !proofs.create) {
       setVerify({
-        scope: creatingAdmin ? 'admin.user.create' : 'admin.user.update',
-        context: creatingAdmin ? { role: Number(form.role) } : { user_id: editing?.id },
+        scope: 'admin.user.create',
+        context: { role: Number(form.role) },
         run: (token) => {
-          void saveUser(token)
+          void saveUser({ ...proofs, create: token })
         },
       })
       return
     }
+    if (resettingPassword && !proofs.update) {
+      setVerify({
+        scope: 'admin.user.update',
+        context: { user_id: editing?.id },
+        run: (token) => {
+          void saveUser({ ...proofs, update: token })
+        },
+      })
+      return
+    }
+    if (roleAction && !proofs.manage) {
+      setVerify({
+        scope: 'admin.user.manage',
+        context: { user_id: editing?.id, action: roleAction },
+        run: (token) => {
+          void saveUser({ ...proofs, manage: token })
+        },
+      })
+      return
+    }
+
     setSaving(true)
-    const headers = proof ? { headers: { 'X-Security-Proof': proof } } : undefined
     try {
       if (editing) {
         const payload: Record<string, unknown> = {
@@ -187,7 +214,18 @@ export function UsersPage() {
           remark: form.remark,
         }
         if (form.password) payload.password = form.password
-        await api.put('/api/user/', payload, headers)
+        await api.put(
+          '/api/user/',
+          payload,
+          proofs.update ? { headers: { 'X-Security-Proof': proofs.update } } : undefined
+        )
+        if (roleAction) {
+          await api.post(
+            '/api/user/manage',
+            { id: editing.id, action: roleAction },
+            proofs.manage ? { headers: { 'X-Security-Proof': proofs.manage } } : undefined
+          )
+        }
         toast.success(t('common.success'))
       } else {
         await api.post(
@@ -199,7 +237,7 @@ export function UsersPage() {
             group: form.group.trim() || 'default',
             role: Number(form.role),
           },
-          headers
+          proofs.create ? { headers: { 'X-Security-Proof': proofs.create } } : undefined
         )
         toast.success(t('common.success'))
       }
@@ -504,18 +542,32 @@ export function UsersPage() {
                 </p>
               </div>
             </div>
-            {!editing && superAdmin ? (
+            {editing || superAdmin ? (
               <div>
                 <Label htmlFor='user-role'>{t('common.role')}</Label>
-                <Select value={form.role} onValueChange={(value) => setForm({ ...form, role: value })}>
+                <Select
+                  value={form.role}
+                  onValueChange={(value) => setForm({ ...form, role: value })}
+                  disabled={!superAdmin || Boolean(editing && editing.role >= 100)}
+                >
                   <SelectTrigger id='user-role'>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value='1'>{t('console.users.roleUser')}</SelectItem>
                     <SelectItem value='10'>{t('console.users.roleAdmin')}</SelectItem>
+                    {editing && editing.role >= 100 ? (
+                      <SelectItem value='100'>{t('console.users.roleRoot')}</SelectItem>
+                    ) : null}
                   </SelectContent>
                 </Select>
+                <p className='mt-1 text-[10px] leading-4 text-subtle'>
+                  {editing && editing.role >= 100
+                    ? t('console.users.roleRootHint')
+                    : superAdmin
+                      ? t('console.users.roleHint')
+                      : t('console.users.roleAdminOnlyHint')}
+                </p>
               </div>
             ) : null}
             <div>

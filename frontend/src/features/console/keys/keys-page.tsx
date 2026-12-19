@@ -34,6 +34,7 @@ import {
 import { Input, Label } from '@/components/ui/input'
 import { Switch as SwitchControl } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { SearchableCombobox, type SearchableComboboxOption } from '@/features/console/models/model-selectors'
 import { api } from '@/lib/api'
 import { useI18n } from '@/i18n/provider'
 import { useRemote } from '@/lib/use-remote'
@@ -116,7 +117,7 @@ export function KeysPage() {
   const [query, setQuery] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<KeyRecord | null>(null)
-  const [editForm, setEditForm] = useState({ name: '', quota: '0', unlimited: false, expires: '' })
+  const [editForm, setEditForm] = useState({ name: '', quota: '0', unlimited: false, expires: '', group: '' })
   const [secretOpen, setSecretOpen] = useState(false)
   const [secret, setSecret] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<KeyRecord | null>(null)
@@ -126,7 +127,36 @@ export function KeysPage() {
     quota: '10',
     unlimited: false,
     expires: '',
+    group: '',
   })
+  const groupsRemote = useRemote<Record<string, { ratio?: number | string; desc?: string }>>(
+    '/api/user/self/groups',
+    { default: { ratio: 1 } }
+  )
+  const tokenGroupOptions = useMemo<SearchableComboboxOption[]>(() => {
+    const options: SearchableComboboxOption[] = [
+      {
+        value: '',
+        label: t('console.keys.groupInherit'),
+        description: t('console.keys.groupInheritDescription'),
+      },
+    ]
+    const seen = new Set<string>([''])
+    for (const group of Object.keys(groupsRemote.data ?? {}).sort((left, right) =>
+      left.localeCompare(right)
+    )) {
+      if (!group || seen.has(group)) continue
+      seen.add(group)
+      options.push({ value: group, label: group })
+    }
+    for (const current of [form.group, editTarget?.group ?? '']) {
+      const value = current.trim()
+      if (!value || seen.has(value)) continue
+      seen.add(value)
+      options.push({ value, label: value })
+    }
+    return options
+  }, [editTarget?.group, form.group, groupsRemote.data, t])
 
   const keys = useMemo(() => {
     const items = token && token !== 'demo' ? remote.data.items ?? [] : sampleKeys
@@ -162,7 +192,7 @@ export function KeysPage() {
         model_limits: '',
         allow_ips: '',
         allow_user_quota_query: false,
-        group: '',
+        group: form.group,
         auto_groups: [],
         cross_group_retry: false,
       }
@@ -220,6 +250,7 @@ export function KeysPage() {
         record.expired_time && record.expired_time > 0
           ? new Date(record.expired_time * 1000).toISOString().slice(0, 10)
           : '',
+      group: record.group ?? '',
     })
   }
 
@@ -238,7 +269,7 @@ export function KeysPage() {
         model_limits_enabled: false,
         model_limits: '',
         allow_ips: '',
-        group: '',
+        group: editForm.group,
         status: editTarget.status,
       })
       toast.success(t('common.success'))
@@ -454,6 +485,22 @@ export function KeysPage() {
                 />
               </div>
             </div>
+            <div>
+              <Label htmlFor='key-group'>{t('common.group')}</Label>
+              <SearchableCombobox
+                id='key-group'
+                value={form.group}
+                options={tokenGroupOptions}
+                onChange={(value) => setForm({ ...form, group: value })}
+                placeholder={t('common.searchGroup')}
+                emptyText={t('common.noGroupOptions')}
+                strict
+                allowCustom={false}
+              />
+              <p className='mt-1 text-[10px] leading-4 text-subtle'>
+                {t('console.keys.groupHint')}
+              </p>
+            </div>
             <label className='flex items-center justify-between rounded-sm border border-line bg-canvas/50 px-3 py-2.5'>
               <span>
                 <span className='block text-[12px] font-medium'>{t('console.keys.unlimited')}</span>
@@ -534,6 +581,22 @@ export function KeysPage() {
                   onChange={(event) => setEditForm({ ...editForm, expires: event.target.value })}
                 />
               </div>
+            </div>
+            <div>
+              <Label htmlFor='key-edit-group'>{t('common.group')}</Label>
+              <SearchableCombobox
+                id='key-edit-group'
+                value={editForm.group}
+                options={tokenGroupOptions}
+                onChange={(value) => setEditForm({ ...editForm, group: value })}
+                placeholder={t('common.searchGroup')}
+                emptyText={t('common.noGroupOptions')}
+                strict
+                allowCustom={false}
+              />
+              <p className='mt-1 text-[10px] leading-4 text-subtle'>
+                {t('console.keys.groupHint')}
+              </p>
             </div>
             <label className='flex items-center justify-between rounded-sm border border-line bg-canvas/50 px-3 py-2.5'>
               <span className='text-[12px] font-medium'>{t('console.keys.unlimited')}</span>

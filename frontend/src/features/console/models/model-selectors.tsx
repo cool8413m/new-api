@@ -23,40 +23,118 @@ function useDismiss(open: boolean, setOpen: (open: boolean) => void) {
   return rootRef
 }
 
+export type SearchableComboboxOption =
+  | string
+  | {
+      value: string
+      label?: string
+      description?: string
+    }
+
+type NormalizedComboboxOption = {
+  value: string
+  label: string
+  description?: string
+}
+
 export function SearchableCombobox(props: {
   id?: string
   value: string
-  options: string[]
+  options: SearchableComboboxOption[]
   onChange: (value: string) => void
   placeholder?: string
   emptyText?: string
   allowCustom?: boolean
+  strict?: boolean
 }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
-  const rootRef = useDismiss(open, setOpen)
+  const [search, setSearch] = useState('')
+  function setDropdownOpen(next: boolean) {
+    if (!next) setSearch('')
+    setOpen(next)
+  }
+  const rootRef = useDismiss(open, setDropdownOpen)
+  const strict = props.strict === true
+  const normalizedOptions = useMemo<NormalizedComboboxOption[]>(
+    () =>
+      props.options.map((option) =>
+        typeof option === 'string'
+          ? { value: option, label: option }
+          : {
+              value: option.value,
+              label: option.label ?? option.value,
+              description: option.description,
+            }
+      ),
+    [props.options]
+  )
+  const selected = normalizedOptions.find((option) => option.value === props.value)
   const normalized = props.value.trim().toLowerCase()
-  const exactMatch = props.options.some((option) => option.toLowerCase() === normalized)
+  const exactMatch = normalizedOptions.some(
+    (option) =>
+      option.value.toLowerCase() === normalized ||
+      option.label.toLowerCase() === normalized
+  )
+  const query = strict ? search.trim().toLowerCase() : normalized
   const filtered = useMemo(() => {
-    if (!normalized || exactMatch) return props.options
-    return props.options.filter((option) => option.toLowerCase().includes(normalized))
-  }, [exactMatch, normalized, props.options])
+    if (strict) {
+      if (!query) return normalizedOptions
+      return normalizedOptions.filter((option) =>
+        [option.value, option.label, option.description ?? '']
+          .join(' ')
+          .toLowerCase()
+          .includes(query)
+      )
+    }
+    if (!query || exactMatch) return normalizedOptions
+    return normalizedOptions.filter(
+      (option) =>
+        option.value.toLowerCase().includes(query) ||
+        option.label.toLowerCase().includes(query)
+    )
+  }, [exactMatch, normalizedOptions, query, strict])
   const customValue = props.value.trim()
-  const showCustom = props.allowCustom !== false && customValue !== '' && !exactMatch
+  const showCustom =
+    !strict && props.allowCustom !== false && customValue !== '' && !exactMatch
   const limit = 120
   const visibleOptions = filtered.slice(0, limit)
+  const displayValue = strict
+    ? open
+      ? search
+      : selected?.label ?? props.value
+    : props.value
 
   return (
     <div ref={rootRef} className='relative'>
       <div className='relative'>
         <Input
           id={props.id}
-          value={props.value}
+          value={displayValue}
           onChange={(event) => {
+            if (strict) {
+              setSearch(event.target.value)
+              setOpen(true)
+              return
+            }
             props.onChange(event.target.value)
             setOpen(true)
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            if (!open && strict) setSearch('')
+            setOpen(true)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setDropdownOpen(false)
+              return
+            }
+            if (strict && event.key === 'Enter' && open && visibleOptions.length > 0) {
+              event.preventDefault()
+              props.onChange(visibleOptions[0].value)
+              setDropdownOpen(false)
+            }
+          }}
           placeholder={props.placeholder}
           autoComplete='off'
           className='pr-9 font-mono text-[12px]'
@@ -69,7 +147,7 @@ export function SearchableCombobox(props: {
             <button
               type='button'
               className='flex w-full items-center gap-2 rounded-[4px] px-2.5 py-2 text-left text-[11.5px] text-muted hover:bg-accent-soft hover:text-accent-strong'
-              onClick={() => setOpen(false)}
+              onClick={() => setDropdownOpen(false)}
             >
               <Plus className='size-3.5' />
               {t('console.models.useCustomName', { name: customValue })}
@@ -81,19 +159,28 @@ export function SearchableCombobox(props: {
             </p>
           ) : null}
           {visibleOptions.map((option) => {
-            const selected = option.toLowerCase() === normalized
+            const active = strict
+              ? option.value === props.value
+              : option.value.toLowerCase() === normalized
             return (
               <button
                 type='button'
-                key={option}
+                key={option.value}
                 className='flex w-full items-center justify-between gap-2 rounded-[4px] px-2.5 py-2 text-left font-mono text-[11.5px] text-ink hover:bg-accent-soft hover:text-accent-strong'
                 onClick={() => {
-                  props.onChange(option)
-                  setOpen(false)
+                  props.onChange(option.value)
+                  setDropdownOpen(false)
                 }}
               >
-                <span className='truncate'>{option}</span>
-                {selected ? <Check className='size-3.5 shrink-0 text-accent' /> : null}
+                <span className='min-w-0'>
+                  <span className='block truncate'>{option.label}</span>
+                  {option.description ? (
+                    <span className='mt-0.5 block truncate font-sans text-[10px] font-normal text-subtle'>
+                      {option.description}
+                    </span>
+                  ) : null}
+                </span>
+                {active ? <Check className='size-3.5 shrink-0 text-accent' /> : null}
               </button>
             )
           })}

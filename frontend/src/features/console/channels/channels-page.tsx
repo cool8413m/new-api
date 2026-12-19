@@ -37,7 +37,7 @@ import { api, ApiError } from '@/lib/api'
 import { useI18n } from '@/i18n/provider'
 import { useRemote } from '@/lib/use-remote'
 import { useAuthStore } from '@/stores/auth'
-import { SearchableCombobox } from '@/features/console/models/model-selectors'
+import { SearchableCombobox, SearchableMultiSelect } from '@/features/console/models/model-selectors'
 
 import { ChannelModelsField } from './channel-models-field'
 import { ChannelTypeSelect, channelTypeLabel } from './channel-types'
@@ -132,6 +132,18 @@ function parseModelMapping(raw?: string): ModelMappingPair[] {
   }
 }
 
+function parseChannelGroups(value?: string) {
+  const groups: string[] = []
+  const seen = new Set<string>()
+  for (const part of (value ?? '').split(',')) {
+    const group = part.trim()
+    if (!group || seen.has(group)) continue
+    seen.add(group)
+    groups.push(group)
+  }
+  return groups
+}
+
 function buildModelMapping(pairs: ModelMappingPair[]) {
   const mapping: Record<string, string> = {}
   for (const pair of pairs) {
@@ -161,6 +173,7 @@ export function ChannelsPage() {
   const token = useAuthStore((state) => state.accessToken)
   const demo = !token || token === 'demo'
   const remote = useRemote<PageResponse>('/api/channel/?p=1&page_size=100', emptyPage)
+  const groupsRemote = useRemote<string[]>('/api/group/', [])
   const channels = useMemo(
     () => (demo ? sampleChannels : remote.data.items ?? []),
     [demo, remote.data.items]
@@ -173,6 +186,14 @@ export function ChannelsPage() {
   const [keyManagerTarget, setKeyManagerTarget] = useState<Channel | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm)
   const [fetchedModels, setFetchedModels] = useState<string[]>([])
+  const channelGroupOptions = useMemo(() => {
+    const groups = new Set<string>(['default'])
+    for (const group of groupsRemote.data ?? []) {
+      if (group) groups.add(group)
+    }
+    for (const group of parseChannelGroups(form.group)) groups.add(group)
+    return [...groups].sort((left, right) => left.localeCompare(right))
+  }, [form.group, groupsRemote.data])
 
   function openCreate() {
     setEditing(null)
@@ -519,7 +540,18 @@ export function ChannelsPage() {
             </div>
             <div>
               <Label htmlFor='channel-group'>{t('common.group')}</Label>
-              <Input id='channel-group' value={form.group} onChange={(event) => setForm({ ...form, group: event.target.value })} />
+              <SearchableMultiSelect
+                id='channel-group'
+                values={parseChannelGroups(form.group)}
+                options={channelGroupOptions}
+                onChange={(values) => setForm({ ...form, group: values.join(',') })}
+                placeholder={t('common.searchGroup')}
+                emptyText={t('common.noGroupOptions')}
+                allowCustom={false}
+              />
+              <p className='mt-1 text-[10px] leading-4 text-subtle'>
+                {t('console.channels.groupHint')}
+              </p>
             </div>
             <div>
               <Label htmlFor='channel-url'>{t('console.channels.baseUrl')}</Label>

@@ -46,6 +46,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useQuotaPerUnit } from '@/features/console/analytics/analytics-hooks'
 import { SecureVerificationDialog } from '@/features/auth/secure-verification'
+import { SearchableCombobox } from '@/features/console/models/model-selectors'
 import { useI18n } from '@/i18n/provider'
 import { api } from '@/lib/api'
 import { formatCurrency, formatDate, initials } from '@/lib/utils'
@@ -121,6 +122,15 @@ export function UsersPage() {
     ? `/api/user/search?keyword=${encodeURIComponent(applied)}&p=${page}&page_size=20`
     : `/api/user/?p=${page}&page_size=20`
   const remote = useRemote<PageResponse>(path, emptyPage)
+  const groupsRemote = useRemote<string[]>('/api/group/', [])
+  const groupOptions = useMemo(() => {
+    const groups = new Set<string>(['default'])
+    for (const group of groupsRemote.data ?? []) {
+      if (group) groups.add(group)
+    }
+    if (form.group.trim()) groups.add(form.group.trim())
+    return [...groups].sort((left, right) => left.localeCompare(right))
+  }, [form.group, groupsRemote.data])
   const rows = useMemo(() => remote.data.items ?? [], [remote.data.items])
   const total = remote.data.total ?? 0
   const pageSize = remote.data.page_size || 20
@@ -186,6 +196,7 @@ export function UsersPage() {
             username: form.username.trim(),
             password: form.password,
             display_name: form.displayName.trim() || form.username.trim(),
+            group: form.group.trim() || 'default',
             role: Number(form.role),
           },
           headers
@@ -478,11 +489,19 @@ export function UsersPage() {
               </div>
               <div>
                 <Label htmlFor='user-group'>{t('common.group')}</Label>
-                <Input
+                <SearchableCombobox
                   id='user-group'
                   value={form.group}
-                  onChange={(event) => setForm({ ...form, group: event.target.value })}
+                  options={groupOptions}
+                  onChange={(value) => setForm({ ...form, group: value })}
+                  placeholder={t('common.searchGroup')}
+                  emptyText={t('common.noGroupOptions')}
+                  strict
+                  allowCustom={false}
                 />
+                <p className='mt-1 text-[10px] leading-4 text-subtle'>
+                  {t('console.users.groupHint')}
+                </p>
               </div>
             </div>
             {!editing && superAdmin ? (

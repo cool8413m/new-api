@@ -1066,10 +1066,15 @@ func CreateUser(c *gin.Context) {
 		auditParams["verification_method"] = authorization.Method
 	}
 	// Even for admin users, we cannot fully trust them!
+	user.Group = strings.TrimSpace(user.Group)
+	if user.Group == "" {
+		user.Group = "default"
+	}
 	cleanUser := model.User{
 		Username:    user.Username,
 		Password:    user.Password,
 		DisplayName: user.DisplayName,
+		Group:       user.Group,
 		Role:        user.Role, // 保持管理员设置的角色
 	}
 	authzTouched := false

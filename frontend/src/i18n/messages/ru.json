@@ -1719,5 +1719,7 @@
   "Tokens only": "Только токены",
   "1 minute": "1 минута",
   "5 minutes": "5 минут",
-  "1 hour": "1 час"
+  "1 hour": "1 час",
+  "console.channelTypes.searchPlaceholder": "Поиск типов каналов",
+  "console.channelTypes.empty": "Подходящие типы каналов не найдены"
 }

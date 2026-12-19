@@ -2154,5 +2154,7 @@
   "seo.analytics.ga4": "Google Analytics 4",
   "seo.analytics.plausible": "Plausible",
   "seo.analytics.umami": "Umami",
-  "seo.analytics.clarity": "Microsoft Clarity"
+  "seo.analytics.clarity": "Microsoft Clarity",
+  "console.channelTypes.searchPlaceholder": "Search channel types",
+  "console.channelTypes.empty": "No matching channel types"
 }

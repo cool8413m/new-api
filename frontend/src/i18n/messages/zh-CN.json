@@ -2154,5 +2154,7 @@
   "seo.analytics.ga4": "Google Analytics 4",
   "seo.analytics.plausible": "Plausible",
   "seo.analytics.umami": "Umami",
-  "seo.analytics.clarity": "Microsoft Clarity"
+  "seo.analytics.clarity": "Microsoft Clarity",
+  "console.channelTypes.searchPlaceholder": "搜索渠道类型",
+  "console.channelTypes.empty": "没有匹配的渠道类型"
 }

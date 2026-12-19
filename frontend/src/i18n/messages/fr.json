@@ -1719,5 +1719,7 @@
   "Tokens only": "Tokens uniquement",
   "1 minute": "1 minute",
   "5 minutes": "5 minutes",
-  "1 hour": "1 heure"
+  "1 hour": "1 heure",
+  "console.channelTypes.searchPlaceholder": "Rechercher un type de canal",
+  "console.channelTypes.empty": "Aucun type de canal correspondant"
 }

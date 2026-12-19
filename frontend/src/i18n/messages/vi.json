@@ -1719,5 +1719,7 @@
   "Tokens only": "Chỉ token",
   "1 minute": "1 phút",
   "5 minutes": "5 phút",
-  "1 hour": "1 giờ"
+  "1 hour": "1 giờ",
+  "console.channelTypes.searchPlaceholder": "Tìm loại kênh",
+  "console.channelTypes.empty": "Không có loại kênh phù hợp"
 }

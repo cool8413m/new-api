@@ -1719,5 +1719,7 @@
   "Tokens only": "僅 Token",
   "1 minute": "1 分鐘",
   "5 minutes": "5 分鐘",
-  "1 hour": "1 小時"
+  "1 hour": "1 小時",
+  "console.channelTypes.searchPlaceholder": "搜尋頻道類型",
+  "console.channelTypes.empty": "沒有符合的頻道類型"
 }

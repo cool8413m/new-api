@@ -1719,5 +1719,7 @@
   "Tokens only": "トークンのみ",
   "1 minute": "1 分",
   "5 minutes": "5 分",
-  "1 hour": "1 時間"
+  "1 hour": "1 時間",
+  "console.channelTypes.searchPlaceholder": "チャネルタイプを検索",
+  "console.channelTypes.empty": "一致するチャネルタイプはありません"
 }

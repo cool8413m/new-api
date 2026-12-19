@@ -1545,5 +1545,15 @@
   "console.channels.multiKeys.deleteTitle": "このキーを削除しますか？",
   "console.channels.multiKeys.deleteDescription": "このキーはチャネルから直ちに削除されます。",
   "console.channels.multiKeys.deleteAutoTitle": "自動無効のキーをすべて削除しますか？",
-  "console.channels.multiKeys.deleteAutoDescription": "自動無効のキーのみ削除されます。有効および手動無効のキーは残ります。"
+  "console.channels.multiKeys.deleteAutoDescription": "自動無効のキーのみ削除されます。有効および手動無効のキーは残ります。",
+  "console.models.namePlaceholder": "モデル名を検索または選択",
+  "console.models.nameHint": "チャネルに設定済みのモデルから選択するか、カスタムモデル名を入力できます。",
+  "console.models.noModelOptions": "一致するモデルはありません。入力した名前をカスタムモデルとして保存できます。",
+  "console.models.useCustomName": "カスタム名「{{name}}」を使用",
+  "console.models.moreOptions": "他に {{count}} 件あります。入力して絞り込んでください。",
+  "console.models.tagsPlaceholder": "タグを検索または追加",
+  "console.models.tagsHint": "既存のタグを選択するか、新しいタグを入力して Enter/カンマで追加します。",
+  "console.models.noTagOptions": "一致するタグはありません。Enter でこのタグを追加できます。",
+  "console.models.addCustomTag": "タグ「{{tag}}」を追加",
+  "console.models.removeTag": "タグ {{tag}} を削除"
 }

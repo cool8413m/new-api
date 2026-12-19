@@ -1545,5 +1545,15 @@
   "console.channels.multiKeys.deleteTitle": "刪除這個 Key？",
   "console.channels.multiKeys.deleteDescription": "此 Key 會立即從頻道移除。",
   "console.channels.multiKeys.deleteAutoTitle": "刪除所有自動停用的 Key？",
-  "console.channels.multiKeys.deleteAutoDescription": "只會刪除自動停用的 Key，啟用中與手動停用的 Key 會保留。"
+  "console.channels.multiKeys.deleteAutoDescription": "只會刪除自動停用的 Key，啟用中與手動停用的 Key 會保留。",
+  "console.models.namePlaceholder": "搜尋或選擇模型名稱",
+  "console.models.nameHint": "可從頻道已設定的模型中選擇，也可以輸入自訂模型名稱。",
+  "console.models.noModelOptions": "沒有符合的模型，仍可儲存輸入的自訂模型名稱。",
+  "console.models.useCustomName": "使用自訂名稱「{{name}}」",
+  "console.models.moreOptions": "還有 {{count}} 個選項，繼續輸入可縮小範圍。",
+  "console.models.tagsPlaceholder": "搜尋或新增標籤",
+  "console.models.tagsHint": "可選擇現有標籤，或輸入新標籤後按 Enter/逗號建立。",
+  "console.models.noTagOptions": "沒有符合的標籤，按 Enter 可新增此標籤。",
+  "console.models.addCustomTag": "新增標籤「{{tag}}」",
+  "console.models.removeTag": "移除標籤 {{tag}}"
 }

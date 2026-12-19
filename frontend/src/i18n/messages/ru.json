@@ -1545,5 +1545,15 @@
   "console.channels.multiKeys.deleteTitle": "Удалить этот ключ?",
   "console.channels.multiKeys.deleteDescription": "Ключ сразу удаляется из канала.",
   "console.channels.multiKeys.deleteAutoTitle": "Удалить все автоотключённые ключи?",
-  "console.channels.multiKeys.deleteAutoDescription": "Удаляются только автоотключённые ключи. Включённые и отключённые вручную остаются."
+  "console.channels.multiKeys.deleteAutoDescription": "Удаляются только автоотключённые ключи. Включённые и отключённые вручную остаются.",
+  "console.models.namePlaceholder": "Найдите или выберите модель",
+  "console.models.nameHint": "Выберите модель, настроенную в каналах, или введите собственное имя модели.",
+  "console.models.noModelOptions": "Подходящих моделей нет. Введённое имя можно сохранить как пользовательскую модель.",
+  "console.models.useCustomName": "Использовать имя «{{name}}»",
+  "console.models.moreOptions": "Ещё {{count}} вариантов; продолжайте ввод, чтобы сузить список.",
+  "console.models.tagsPlaceholder": "Найдите или добавьте теги",
+  "console.models.tagsHint": "Выберите существующие теги или введите новый и нажмите Enter/запятую.",
+  "console.models.noTagOptions": "Подходящих тегов нет. Нажмите Enter, чтобы добавить этот тег.",
+  "console.models.addCustomTag": "Добавить тег «{{tag}}»",
+  "console.models.removeTag": "Удалить тег {{tag}}"
 }

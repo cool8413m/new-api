@@ -1545,5 +1545,15 @@
   "console.channels.multiKeys.deleteTitle": "Supprimer cette clé ?",
   "console.channels.multiKeys.deleteDescription": "La clé est retirée immédiatement de ce canal.",
   "console.channels.multiKeys.deleteAutoTitle": "Supprimer toutes les clés auto-désactivées ?",
-  "console.channels.multiKeys.deleteAutoDescription": "Seules les clés auto-désactivées sont supprimées. Les clés actives et désactivées manuellement restent."
+  "console.channels.multiKeys.deleteAutoDescription": "Seules les clés auto-désactivées sont supprimées. Les clés actives et désactivées manuellement restent.",
+  "console.models.namePlaceholder": "Rechercher ou sélectionner un modèle",
+  "console.models.nameHint": "Choisissez parmi les modèles configurés dans les canaux ou saisissez un nom personnalisé.",
+  "console.models.noModelOptions": "Aucun modèle correspondant. Vous pouvez toujours enregistrer le nom saisi comme modèle personnalisé.",
+  "console.models.useCustomName": "Utiliser le nom personnalisé « {{name}} »",
+  "console.models.moreOptions": "{{count}} options de plus ; continuez à saisir pour affiner la liste.",
+  "console.models.tagsPlaceholder": "Rechercher ou ajouter des tags",
+  "console.models.tagsHint": "Sélectionnez des tags existants ou saisissez-en un nouveau puis appuyez sur Entrée/virgule.",
+  "console.models.noTagOptions": "Aucun tag correspondant. Appuyez sur Entrée pour ajouter ce tag.",
+  "console.models.addCustomTag": "Ajouter le tag « {{tag}} »",
+  "console.models.removeTag": "Supprimer le tag {{tag}}"
 }

@@ -1545,5 +1545,15 @@
   "console.channels.multiKeys.deleteTitle": "Xóa key này?",
   "console.channels.multiKeys.deleteDescription": "Key sẽ bị xóa khỏi kênh ngay lập tức.",
   "console.channels.multiKeys.deleteAutoTitle": "Xóa tất cả key tự động tắt?",
-  "console.channels.multiKeys.deleteAutoDescription": "Chỉ key tự động tắt bị xóa. Key đang bật và tắt thủ công được giữ lại."
+  "console.channels.multiKeys.deleteAutoDescription": "Chỉ key tự động tắt bị xóa. Key đang bật và tắt thủ công được giữ lại.",
+  "console.models.namePlaceholder": "Tìm hoặc chọn tên mô hình",
+  "console.models.nameHint": "Chọn từ các mô hình đã cấu hình trong kênh hoặc nhập tên mô hình tùy chỉnh.",
+  "console.models.noModelOptions": "Không có mô hình phù hợp. Bạn vẫn có thể lưu tên đã nhập làm mô hình tùy chỉnh.",
+  "console.models.useCustomName": "Dùng tên tùy chỉnh \"{{name}}\"",
+  "console.models.moreOptions": "Còn {{count}} tùy chọn; tiếp tục nhập để thu hẹp danh sách.",
+  "console.models.tagsPlaceholder": "Tìm hoặc thêm thẻ",
+  "console.models.tagsHint": "Chọn thẻ hiện có hoặc nhập thẻ mới rồi nhấn Enter/dấu phẩy để thêm.",
+  "console.models.noTagOptions": "Không có thẻ phù hợp. Nhấn Enter để thêm thẻ này.",
+  "console.models.addCustomTag": "Thêm thẻ \"{{tag}}\"",
+  "console.models.removeTag": "Xóa thẻ {{tag}}"
 }

@@ -1985,5 +1985,15 @@
   "console.channels.multiKeys.deleteTitle": "Delete this key?",
   "console.channels.multiKeys.deleteDescription": "The key is removed from this channel immediately.",
   "console.channels.multiKeys.deleteAutoTitle": "Delete all auto-disabled keys?",
-  "console.channels.multiKeys.deleteAutoDescription": "Only auto-disabled keys are removed. Enabled and manually disabled keys stay."
+  "console.channels.multiKeys.deleteAutoDescription": "Only auto-disabled keys are removed. Enabled and manually disabled keys stay.",
+  "console.models.namePlaceholder": "Search or select a model name",
+  "console.models.nameHint": "Choose from models configured in channels, or type a custom model name.",
+  "console.models.noModelOptions": "No matching models. You can still save the typed name as a custom model.",
+  "console.models.useCustomName": "Use custom name \"{{name}}\"",
+  "console.models.moreOptions": "{{count}} more options; keep typing to narrow the list.",
+  "console.models.tagsPlaceholder": "Search or add tags",
+  "console.models.tagsHint": "Select existing tags, or type a new tag and press Enter/comma to add it.",
+  "console.models.noTagOptions": "No matching tags. Press Enter to add this tag.",
+  "console.models.addCustomTag": "Add tag \"{{tag}}\"",
+  "console.models.removeTag": "Remove tag {{tag}}"
 }

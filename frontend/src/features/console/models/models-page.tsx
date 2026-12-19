@@ -49,6 +49,8 @@ import { api } from '@/lib/api'
 import { formatDate } from '@/lib/utils'
 import { useRemote } from '@/lib/use-remote'
 
+import { SearchableCombobox, SearchableMultiSelect } from './model-selectors'
+
 type ModelRow = {
   id: number
   model_name: string
@@ -91,6 +93,15 @@ const emptyForm: FormState = {
   status: '1',
 }
 
+const defaultTagOptions = ['reasoning', 'vision', 'tools', 'function-calling', 'image', 'audio', 'video', 'embedding']
+
+function parseTags(value: string) {
+  return value
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+}
+
 export function ModelsPage() {
   const { t, locale } = useI18n()
   const [page, setPage] = useState(1)
@@ -106,10 +117,32 @@ export function ModelsPage() {
     ? `/api/models/search?keyword=${encodeURIComponent(applied)}&p=${page}&page_size=20`
     : `/api/models/?p=${page}&page_size=20`
   const remote = useRemote<PageResponse>(path, emptyPage)
+  const missingModels = useRemote<string[]>('/api/models/missing', [])
+  const enabledModels = useRemote<string[]>('/api/channel/models_enabled', [])
+  const allModels = useRemote<PageResponse>('/api/models/?p=1&page_size=100', emptyPage)
   const rows = useMemo(() => remote.data.items ?? [], [remote.data.items])
   const total = remote.data.total ?? 0
   const pageSize = remote.data.page_size || 20
   const pages = Math.max(1, Math.ceil(total / pageSize))
+  const existingModelNames = useMemo(
+    () => new Set((allModels.data.items ?? []).map((item) => item.model_name)),
+    [allModels.data.items]
+  )
+  const modelOptions = useMemo(() => {
+    const names = new Set<string>()
+    for (const name of [...(missingModels.data ?? []), ...(enabledModels.data ?? [])]) {
+      if (name && (editing || !existingModelNames.has(name))) names.add(name)
+    }
+    return [...names].sort((left, right) => left.localeCompare(right))
+  }, [editing, enabledModels.data, existingModelNames, missingModels.data])
+  const tagOptions = useMemo(() => {
+    const tags = new Set<string>(defaultTagOptions)
+    for (const row of [...(allModels.data.items ?? []), ...rows]) {
+      for (const tag of parseTags(row.tags ?? '')) tags.add(tag)
+    }
+    for (const tag of parseTags(form.tags)) tags.add(tag)
+    return [...tags].sort((left, right) => left.localeCompare(right))
+  }, [allModels.data.items, form.tags, rows])
 
   function openCreate() {
     setEditing(null)
@@ -151,6 +184,9 @@ export function ModelsPage() {
       toast.success(t('common.success'))
       setDialogOpen(false)
       remote.refresh()
+      allModels.refresh()
+      missingModels.refresh()
+      enabledModels.refresh()
     } catch (caught) {
       toast.error(caught instanceof Error ? caught.message : t('common.error'))
     } finally {
@@ -324,19 +360,25 @@ export function ModelsPage() {
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className='max-w-lg'>
+        <DialogContent className='max-w-xl'>
           <DialogHeader>
             <DialogTitle>{editing ? t('console.models.edit') : t('console.models.add')}</DialogTitle>
             <DialogDescription>{t('console.models.formHint')}</DialogDescription>
           </DialogHeader>
-          <div className='space-y-3'>
+          <div className='max-h-[68vh] space-y-3 overflow-y-auto pr-1'>
             <div>
               <Label htmlFor='model-name'>{t('console.models.name')}</Label>
-              <Input
+              <SearchableCombobox
                 id='model-name'
                 value={form.name}
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                options={modelOptions}
+                onChange={(value) => setForm({ ...form, name: value })}
+                placeholder={t('console.models.namePlaceholder')}
+                emptyText={t('console.models.noModelOptions')}
               />
+              <p className='mt-1 text-[10.5px] leading-5 text-muted'>
+                {t('console.models.nameHint')}
+              </p>
             </div>
             <div>
               <Label htmlFor='model-description'>{t('console.models.description')}</Label>
@@ -350,12 +392,17 @@ export function ModelsPage() {
             <div className='grid gap-3 sm:grid-cols-2'>
               <div>
                 <Label htmlFor='model-tags'>{t('console.models.tags')}</Label>
-                <Input
+                <SearchableMultiSelect
                   id='model-tags'
-                  value={form.tags}
-                  onChange={(event) => setForm({ ...form, tags: event.target.value })}
-                  placeholder='reasoning,vision'
+                  values={parseTags(form.tags)}
+                  options={tagOptions}
+                  onChange={(values) => setForm({ ...form, tags: values.join(',') })}
+                  placeholder={t('console.models.tagsPlaceholder')}
+                  emptyText={t('console.models.noTagOptions')}
                 />
+                <p className='mt-1 text-[10.5px] leading-5 text-muted'>
+                  {t('console.models.tagsHint')}
+                </p>
               </div>
               <div>
                 <Label htmlFor='model-icon'>{t('console.models.icon')}</Label>

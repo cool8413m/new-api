@@ -1985,5 +1985,15 @@
   "console.channels.multiKeys.deleteTitle": "删除这个 Key？",
   "console.channels.multiKeys.deleteDescription": "该 Key 会立即从此渠道移除。",
   "console.channels.multiKeys.deleteAutoTitle": "删除所有自动禁用的 Key？",
-  "console.channels.multiKeys.deleteAutoDescription": "只会删除自动禁用的 Key，启用中和手动禁用的 Key 会保留。"
+  "console.channels.multiKeys.deleteAutoDescription": "只会删除自动禁用的 Key，启用中和手动禁用的 Key 会保留。",
+  "console.models.namePlaceholder": "搜索或选择模型名称",
+  "console.models.nameHint": "可从渠道已配置的模型中选择，也可以输入自定义模型名称。",
+  "console.models.noModelOptions": "没有匹配的模型，仍可保存输入的自定义模型名称。",
+  "console.models.useCustomName": "使用自定义名称“{{name}}”",
+  "console.models.moreOptions": "还有 {{count}} 个选项，继续输入可缩小范围。",
+  "console.models.tagsPlaceholder": "搜索或添加标签",
+  "console.models.tagsHint": "可选择已有标签，或输入新标签后按 Enter/逗号创建。",
+  "console.models.noTagOptions": "没有匹配的标签，按 Enter 可添加该标签。",
+  "console.models.addCustomTag": "添加标签“{{tag}}”",
+  "console.models.removeTag": "移除标签 {{tag}}"
 }

@@ -153,7 +153,7 @@ function mergeChannelModels(models: string, extra: string[]) {
     seen.add(key)
     list.push(name)
   }
-  return list.join(', ')
+  return list.join(',')
 }
 
 export function ChannelsPage() {

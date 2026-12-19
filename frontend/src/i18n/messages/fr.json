@@ -1738,5 +1738,18 @@
   "console.channels.modelMappingExternal": "Nom de modèle externe",
   "console.channels.modelMappingUpstream": "Nom de modèle amont",
   "console.channels.modelMappingNote": "Les noms externes sont ajoutés automatiquement à la liste des modèles du canal lors de l’enregistrement.",
-  "console.channels.modelMappingIncomplete": "Chaque mappage de modèle doit contenir un nom externe et un nom de modèle amont."
+  "console.channels.modelMappingIncomplete": "Chaque mappage de modèle doit contenir un nom externe et un nom de modèle amont.",
+  "console.models.modelRoutes": "Routage de modèle",
+  "console.models.modelRoutesDescription": "Configurez les canaux qui servent {model} et leurs noms de modèles amont.",
+  "console.models.modelRoutesHint": "Sélectionnez les canaux pour ce nom de modèle externe. Les noms amont avec préfixe de fournisseur comme openai/gpt-4o sont automatiquement associés.",
+  "console.models.modelRoutesLoading": "Chargement des canaux...",
+  "console.models.modelRoutesLoadFailed": "Impossible de charger les routes des canaux.",
+  "console.models.modelRoutesEmpty": "Aucun canal disponible.",
+  "console.models.modelRoutesNoMatch": "Aucun canal ne correspond à cette recherche.",
+  "console.models.modelRoutesSearchPlaceholder": "Rechercher des canaux ou des modèles",
+  "console.models.modelRoutesUpstream": "Nom de modèle amont",
+  "console.models.modelRoutesMatched": "Associé : {model}",
+  "console.models.modelRoutesSaved": "Routage du modèle enregistré",
+  "console.models.modelRoutesBindAllMatches": "Associer toutes les correspondances",
+  "console.models.modelRoutesMissingUpstream": "Sélectionnez un modèle amont pour chaque canal associé."
 }

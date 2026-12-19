@@ -24,7 +24,7 @@ function modelList(value: string) {
 }
 
 function formatModels(values: string[]) {
-  return modelList(values.join('\n')).join(', ')
+  return modelList(values.join('\n')).join(',')
 }
 
 type FetchStatus = 'idle' | 'loading' | 'success' | 'empty' | 'error'

@@ -50,6 +50,9 @@ func InitRoutes(router *gin.Engine) {
 		group.GET("/settings", customhttp.GetSettings)
 		group.PUT("/settings", customhttp.UpdateSettings)
 
+		group.GET("/model-routes", customhttp.GetModelRoute)
+		group.PUT("/model-routes", customhttp.SaveModelRoute)
+
 		group.GET("/error-catalog", customhttp.GetErrorCatalog)
 		group.GET("/error-rules", customhttp.ListErrorRules)
 		group.POST("/error-rules", customhttp.SaveErrorRule)

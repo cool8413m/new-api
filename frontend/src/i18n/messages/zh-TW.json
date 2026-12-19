@@ -1738,5 +1738,18 @@
   "console.channels.modelMappingExternal": "對外模型名稱",
   "console.channels.modelMappingUpstream": "上游模型名稱",
   "console.channels.modelMappingNote": "儲存時會自動將對外模型名稱加入渠道模型列表。",
-  "console.channels.modelMappingIncomplete": "每條模型映射都需要同時填寫對外模型名稱和上游模型名稱。"
+  "console.channels.modelMappingIncomplete": "每條模型映射都需要同時填寫對外模型名稱和上游模型名稱。",
+  "console.models.modelRoutes": "模型路由",
+  "console.models.modelRoutesDescription": "設定哪些渠道提供 {model}，以及各渠道对应的上游模型名稱。",
+  "console.models.modelRoutesHint": "為此外部模型名稱選擇渠道。帶平台前綴的上游模型名稱（例如 openai/gpt-4o）會自動匹配到 gpt-4o。",
+  "console.models.modelRoutesLoading": "正在載入渠道...",
+  "console.models.modelRoutesLoadFailed": "無法載入渠道路由設定。",
+  "console.models.modelRoutesEmpty": "尚無可用渠道。",
+  "console.models.modelRoutesNoMatch": "沒有符合的渠道。",
+  "console.models.modelRoutesSearchPlaceholder": "搜尋渠道或模型",
+  "console.models.modelRoutesUpstream": "上游模型名稱",
+  "console.models.modelRoutesMatched": "已匹配：{model}",
+  "console.models.modelRoutesSaved": "模型路由已儲存",
+  "console.models.modelRoutesBindAllMatches": "綁定全部符合渠道",
+  "console.models.modelRoutesMissingUpstream": "請為每個已綁定渠道選擇上游模型名稱。"
 }

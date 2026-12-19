@@ -1738,5 +1738,18 @@
   "console.channels.modelMappingExternal": "Внешнее имя модели",
   "console.channels.modelMappingUpstream": "Имя вышестоящей модели",
   "console.channels.modelMappingNote": "Внешние имена автоматически добавляются в список моделей канала при сохранении.",
-  "console.channels.modelMappingIncomplete": "Для каждого сопоставления модели необходимо указать внешнее имя и имя вышестоящей модели."
+  "console.channels.modelMappingIncomplete": "Для каждого сопоставления модели необходимо указать внешнее имя и имя вышестоящей модели.",
+  "console.models.modelRoutes": "Маршрутизация модели",
+  "console.models.modelRoutesDescription": "Настройте каналы, обслуживающие {model}, и имена вышестоящих моделей для них.",
+  "console.models.modelRoutesHint": "Выберите каналы для этого внешнего имени модели. Имена вышестоящих моделей с префиксом провайдера, например openai/gpt-4o, сопоставляются автоматически.",
+  "console.models.modelRoutesLoading": "Загрузка каналов...",
+  "console.models.modelRoutesLoadFailed": "Не удалось загрузить маршруты каналов.",
+  "console.models.modelRoutesEmpty": "Нет доступных каналов.",
+  "console.models.modelRoutesNoMatch": "Нет каналов, соответствующих поиску.",
+  "console.models.modelRoutesSearchPlaceholder": "Поиск каналов или моделей",
+  "console.models.modelRoutesUpstream": "Имя вышестоящей модели",
+  "console.models.modelRoutesMatched": "Совпадение: {model}",
+  "console.models.modelRoutesSaved": "Маршрутизация модели сохранена",
+  "console.models.modelRoutesBindAllMatches": "Привязать все совпадения",
+  "console.models.modelRoutesMissingUpstream": "Выберите вышестоящую модель для каждого привязанного канала."
 }

@@ -2173,5 +2173,18 @@
   "console.channels.modelMappingExternal": "External model name",
   "console.channels.modelMappingUpstream": "Upstream model name",
   "console.channels.modelMappingNote": "External names are added to the channel model list automatically when saving.",
-  "console.channels.modelMappingIncomplete": "Each model mapping needs both an external model name and an upstream model name."
+  "console.channels.modelMappingIncomplete": "Each model mapping needs both an external model name and an upstream model name.",
+  "console.models.modelRoutes": "Model routing",
+  "console.models.modelRoutesDescription": "Configure which channels serve {model} and their upstream model names.",
+  "console.models.modelRoutesHint": "Select channels for this external model name. Upstream names with provider prefixes such as openai/gpt-4o are matched automatically.",
+  "console.models.modelRoutesLoading": "Loading channels...",
+  "console.models.modelRoutesLoadFailed": "Could not load channel routes.",
+  "console.models.modelRoutesEmpty": "No channels available.",
+  "console.models.modelRoutesNoMatch": "No channels match this search.",
+  "console.models.modelRoutesSearchPlaceholder": "Search channels or models",
+  "console.models.modelRoutesUpstream": "Upstream model name",
+  "console.models.modelRoutesMatched": "Matched: {model}",
+  "console.models.modelRoutesSaved": "Model routing saved",
+  "console.models.modelRoutesBindAllMatches": "Bind all matches",
+  "console.models.modelRoutesMissingUpstream": "Select an upstream model for every bound channel."
 }

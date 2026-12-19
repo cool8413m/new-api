@@ -1738,5 +1738,18 @@
   "console.channels.modelMappingExternal": "Tên mô hình bên ngoài",
   "console.channels.modelMappingUpstream": "Tên mô hình thượng nguồn",
   "console.channels.modelMappingNote": "Tên bên ngoài sẽ được tự động thêm vào danh sách mô hình của kênh khi lưu.",
-  "console.channels.modelMappingIncomplete": "Mỗi ánh xạ mô hình cần có cả tên mô hình bên ngoài và tên mô hình thượng nguồn."
+  "console.channels.modelMappingIncomplete": "Mỗi ánh xạ mô hình cần có cả tên mô hình bên ngoài và tên mô hình thượng nguồn.",
+  "console.models.modelRoutes": "Định tuyến mô hình",
+  "console.models.modelRoutesDescription": "Cấu hình các kênh phục vụ {model} và tên mô hình thượng nguồn tương ứng.",
+  "console.models.modelRoutesHint": "Chọn các kênh cho tên mô hình bên ngoài này. Tên thượng nguồn có tiền tố nhà cung cấp như openai/gpt-4o sẽ được tự động khớp.",
+  "console.models.modelRoutesLoading": "Đang tải kênh...",
+  "console.models.modelRoutesLoadFailed": "Không thể tải cấu hình định tuyến kênh.",
+  "console.models.modelRoutesEmpty": "Chưa có kênh khả dụng.",
+  "console.models.modelRoutesNoMatch": "Không có kênh phù hợp với tìm kiếm.",
+  "console.models.modelRoutesSearchPlaceholder": "Tìm kênh hoặc mô hình",
+  "console.models.modelRoutesUpstream": "Tên mô hình thượng nguồn",
+  "console.models.modelRoutesMatched": "Đã khớp: {model}",
+  "console.models.modelRoutesSaved": "Đã lưu định tuyến mô hình",
+  "console.models.modelRoutesBindAllMatches": "Liên kết tất cả kênh khớp",
+  "console.models.modelRoutesMissingUpstream": "Chọn tên mô hình thượng nguồn cho mỗi kênh đã liên kết."
 }

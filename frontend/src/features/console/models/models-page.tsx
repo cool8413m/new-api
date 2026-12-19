@@ -4,6 +4,7 @@ import {
   Box,
   ChevronLeft,
   ChevronRight,
+  GitBranch,
   Loader2,
   MoreHorizontal,
   Plus,
@@ -49,6 +50,7 @@ import { api } from '@/lib/api'
 import { formatDate } from '@/lib/utils'
 import { useRemote } from '@/lib/use-remote'
 
+import { ModelRouteDialog } from './model-route-dialog'
 import { SearchableCombobox, SearchableMultiSelect } from './model-selectors'
 
 type ModelRow = {
@@ -112,6 +114,7 @@ export function ModelsPage() {
   const [form, setForm] = useState<FormState>(emptyForm)
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<ModelRow | null>(null)
+  const [routeModel, setRouteModel] = useState<string | null>(null)
 
   const path = applied
     ? `/api/models/search?keyword=${encodeURIComponent(applied)}&p=${page}&page_size=20`
@@ -325,6 +328,11 @@ export function ModelsPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align='end'>
+                        <DropdownMenuItem onClick={() => setRouteModel(model.model_name)}>
+                          <GitBranch className='size-3.5' />
+                          {t('console.models.modelRoutes')}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => openEdit(model)}>{t('common.edit')}</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => toggleStatus(model)}>
                           {model.status === 1 ? t('common.disabled') : t('common.enabled')}
@@ -454,6 +462,20 @@ export function ModelsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {routeModel ? (
+        <ModelRouteDialog
+          key={routeModel}
+          modelName={routeModel}
+          onClose={() => setRouteModel(null)}
+          onSaved={() => {
+            remote.refresh()
+            allModels.refresh()
+            enabledModels.refresh()
+            missingModels.refresh()
+          }}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

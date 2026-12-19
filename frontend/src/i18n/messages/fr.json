@@ -213,7 +213,7 @@
   "auth.and": "et",
   "auth.welcomeBack": "Connecté",
   "auth.invalidCredentials": "The username or password is incorrect.",
-  "auth.rememberMe": "Keep me signed in",
+  "auth.rememberMe": "Rester connecté",
   "auth.resetTitle": "Reset your password.",
   "auth.resetSubtitle": "We will send a verification code to your email.",
   "auth.otpTitle": "One more step.",

@@ -22,6 +22,11 @@ const SessionHintCookieName = "new_api_has_session"
 // SessionHintCookieValue is the only value the hint ever carries.
 const SessionHintCookieValue = "1"
 
+// RememberCookieName records whether the refresh cookie should outlive the
+// browser session. It carries no credential and is only consulted when a
+// refresh cookie is rotated.
+const RememberCookieName = "new_api_remember"
+
 var (
 	ErrLoginSessionInvalid  = errors.New("login session is invalid")
 	ErrLoginSessionRevoked  = errors.New("login session is revoked")
@@ -47,20 +52,32 @@ type AuthBundle struct {
 	AccessExpiresAt int64            `json:"access_expires_at"`
 	Session         LoginSessionView `json:"session"`
 	RefreshToken    string           `json:"-"`
+	Remember        bool             `json:"-"`
 }
 
 func CreateLoginSession(userID int, loginMethod, ip, userAgent string) (*AuthBundle, error) {
-	return createLoginSession(userID, 0, loginMethod, ip, userAgent)
+	return createLoginSession(userID, 0, loginMethod, ip, userAgent, true)
+}
+
+func CreateLoginSessionWithRemember(userID int, loginMethod, ip, userAgent string, remember bool) (*AuthBundle, error) {
+	return createLoginSession(userID, 0, loginMethod, ip, userAgent, remember)
 }
 
 func CreateLoginSessionAtAuthVersion(userID int, expectedAuthVersion int64, loginMethod, ip, userAgent string) (*AuthBundle, error) {
 	if expectedAuthVersion <= 0 {
 		return nil, ErrLoginSessionInvalid
 	}
-	return createLoginSession(userID, expectedAuthVersion, loginMethod, ip, userAgent)
+	return createLoginSession(userID, expectedAuthVersion, loginMethod, ip, userAgent, true)
 }
 
-func createLoginSession(userID int, expectedAuthVersion int64, loginMethod, ip, userAgent string) (*AuthBundle, error) {
+func CreateLoginSessionAtAuthVersionWithRemember(userID int, expectedAuthVersion int64, loginMethod, ip, userAgent string, remember bool) (*AuthBundle, error) {
+	if expectedAuthVersion <= 0 {
+		return nil, ErrLoginSessionInvalid
+	}
+	return createLoginSession(userID, expectedAuthVersion, loginMethod, ip, userAgent, remember)
+}
+
+func createLoginSession(userID int, expectedAuthVersion int64, loginMethod, ip, userAgent string, remember bool) (*AuthBundle, error) {
 	user, err := model.GetUserCache(userID)
 	if err != nil {
 		return nil, err
@@ -93,7 +110,7 @@ func createLoginSession(userID int, expectedAuthVersion int64, loginMethod, ip, 
 	if err := model.CreateUserSession(session); err != nil {
 		return nil, err
 	}
-	bundle, err := issueAuthBundle(session, session.SID+"."+refreshSecret, true)
+	bundle, err := issueAuthBundle(session, session.SID+"."+refreshSecret, true, remember)
 	if err != nil {
 		_, _ = model.RevokeUserSession(userID, session.SID, "token_issue_failed")
 		return nil, err
@@ -228,7 +245,7 @@ func advanceCurrentSessionToVersion(identity AuthIdentity, nextUserAuthVersion i
 	if _, err := model.RevokeOtherUserSessions(identity.UserID, identity.SessionID, reason); err != nil {
 		return nil, err
 	}
-	return issueAuthBundle(session, "", true)
+	return issueAuthBundle(session, "", true, true)
 }
 
 func RefreshLoginSession(rawRefreshToken, expectedSID, ip, userAgent string) (*AuthBundle, *model.User, error) {
@@ -267,7 +284,7 @@ func RefreshLoginSession(rawRefreshToken, expectedSID, ip, userAgent string) (*A
 	if err != nil {
 		if errors.Is(err, model.ErrUserSessionRefreshRace) && rotated != nil &&
 			hashRefreshSecret(nextSecret) == rotated.RefreshHash {
-			bundle, issueErr := issueAuthBundle(rotated, sid+"."+nextSecret, true)
+			bundle, issueErr := issueAuthBundle(rotated, sid+"."+nextSecret, true, true)
 			if issueErr != nil {
 				return nil, nil, issueErr
 			}
@@ -286,7 +303,7 @@ func RefreshLoginSession(rawRefreshToken, expectedSID, ip, userAgent string) (*A
 	}
 	rotated.IP = truncateAuthMetadata(ip, 64)
 	rotated.UserAgent = truncateAuthMetadata(userAgent, 512)
-	bundle, err := issueAuthBundle(rotated, sid+"."+nextSecret, true)
+	bundle, err := issueAuthBundle(rotated, sid+"."+nextSecret, true, true)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -323,6 +340,10 @@ func ListLoginSessions(userID int, currentSID string) ([]LoginSessionView, error
 }
 
 func WriteRefreshCookie(c *gin.Context, rawToken string) {
+	WriteRefreshCookieWithRemember(c, rawToken, true)
+}
+
+func WriteRefreshCookieWithRemember(c *gin.Context, rawToken string, remember bool) {
 	expiresAt := time.Now().Add(LoginSessionTTL)
 	if sid, _, ok := splitRefreshToken(rawToken); ok {
 		if session, err := model.GetUserSessionCached(sid); err == nil && session.ExpiresAt > time.Now().Unix() {
@@ -330,17 +351,13 @@ func WriteRefreshCookie(c *gin.Context, rawToken string) {
 		}
 	}
 	maxAge := max(int(time.Until(expiresAt)/time.Second), 1)
-	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     RefreshCookieName,
-		Value:    rawToken,
-		Path:     "/api/user/auth",
-		MaxAge:   maxAge,
-		Expires:  expiresAt,
-		HttpOnly: true,
-		Secure:   common.SessionCookieSecure,
-		SameSite: http.SameSiteStrictMode,
-	})
-	writeSessionHintCookie(c, maxAge, expiresAt)
+	http.SetCookie(c.Writer, sessionCookie(RefreshCookieName, rawToken, "/api/user/auth", true, remember, maxAge, expiresAt))
+	writeSessionHintCookie(c, remember, maxAge, expiresAt)
+	value := "0"
+	if remember {
+		value = "1"
+	}
+	http.SetCookie(c.Writer, sessionCookie(RememberCookieName, value, "/api/user/auth", true, remember, maxAge, expiresAt))
 }
 
 func ClearRefreshCookie(c *gin.Context) {
@@ -354,7 +371,33 @@ func ClearRefreshCookie(c *gin.Context) {
 		Secure:   common.SessionCookieSecure,
 		SameSite: http.SameSiteStrictMode,
 	})
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     RememberCookieName,
+		Value:    "",
+		Path:     "/api/user/auth",
+		MaxAge:   -1,
+		Expires:  time.Unix(1, 0),
+		HttpOnly: true,
+		Secure:   common.SessionCookieSecure,
+		SameSite: http.SameSiteStrictMode,
+	})
 	clearSessionHintCookie(c)
+}
+
+func sessionCookie(name, value, path string, httpOnly, remember bool, maxAge int, expiresAt time.Time) *http.Cookie {
+	cookie := &http.Cookie{
+		Name:     name,
+		Value:    value,
+		Path:     path,
+		HttpOnly: httpOnly,
+		Secure:   common.SessionCookieSecure,
+		SameSite: http.SameSiteStrictMode,
+	}
+	if remember {
+		cookie.MaxAge = maxAge
+		cookie.Expires = expiresAt
+	}
+	return cookie
 }
 
 // writeSessionHintCookie mirrors the Refresh Cookie's lifetime with a
@@ -374,17 +417,8 @@ func ClearRefreshCookie(c *gin.Context) {
 // why it lives inside these two helpers rather than at their call sites: both
 // cookies then ride the same response with the same expiry, and no login path
 // can set one without the other.
-func writeSessionHintCookie(c *gin.Context, maxAge int, expiresAt time.Time) {
-	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     SessionHintCookieName,
-		Value:    SessionHintCookieValue,
-		Path:     "/",
-		MaxAge:   maxAge,
-		Expires:  expiresAt,
-		HttpOnly: false,
-		Secure:   common.SessionCookieSecure,
-		SameSite: http.SameSiteStrictMode,
-	})
+func writeSessionHintCookie(c *gin.Context, remember bool, maxAge int, expiresAt time.Time) {
+	http.SetCookie(c.Writer, sessionCookie(SessionHintCookieName, SessionHintCookieValue, "/", false, remember, maxAge, expiresAt))
 }
 
 func clearSessionHintCookie(c *gin.Context) {
@@ -400,7 +434,7 @@ func clearSessionHintCookie(c *gin.Context) {
 	})
 }
 
-func issueAuthBundle(session *model.UserSession, rawRefreshToken string, current bool) (*AuthBundle, error) {
+func issueAuthBundle(session *model.UserSession, rawRefreshToken string, current, remember bool) (*AuthBundle, error) {
 	identity := AuthIdentity{
 		UserID:          session.UserID,
 		SessionID:       session.SID,
@@ -417,6 +451,7 @@ func issueAuthBundle(session *model.UserSession, rawRefreshToken string, current
 		AccessExpiresAt: accessExpiresAt,
 		Session:         sessionView(session, current),
 		RefreshToken:    rawRefreshToken,
+		Remember:        remember,
 	}, nil
 }
 

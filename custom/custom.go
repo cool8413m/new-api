@@ -16,6 +16,7 @@ import (
 
 // Init wires custom extension hooks after upstream resources are initialized.
 func Init() {
+	initPersistentSessionSecret()
 	model.ChannelHealthFilter = customrouting.IsHealthy
 	customsettings.Invalidate()
 	service.SetTaskArtifactStore(customfilestore.NewArtifactStore())

@@ -29,6 +29,8 @@ type LegacyGitHubMigration struct {
 type loginFlowPayload struct {
 	AuthVersion int64  `json:"auth_version"`
 	LoginMethod string `json:"login_method"`
+	// SessionOnly keeps the refresh cookie browser-scoped after verification.
+	SessionOnly bool `json:"session_only,omitempty"`
 	// The GitHub binding rewrite waiting for this verification, if any.
 	PendingGitHubID       string `json:"pending_github_id,omitempty"`
 	PendingGitHubLegacyID string `json:"pending_github_legacy_id,omitempty"`
@@ -43,6 +45,10 @@ type LoginVerification struct {
 }
 
 func StartLoginVerification(user *model.User, loginMethod string, migration *LegacyGitHubMigration) (*LoginChallenge, error) {
+	return StartLoginVerificationWithRemember(user, loginMethod, migration, true)
+}
+
+func StartLoginVerificationWithRemember(user *model.User, loginMethod string, migration *LegacyGitHubMigration, remember bool) (*LoginChallenge, error) {
 	if user == nil || user.Id <= 0 || user.AuthVersion <= 0 || loginMethod == "" {
 		return nil, model.ErrAuthFlowInvalid
 	}
@@ -69,7 +75,7 @@ func StartLoginVerification(user *model.User, loginMethod string, migration *Leg
 	if !available {
 		return nil, ErrVerificationUnavailable
 	}
-	payload := loginFlowPayload{AuthVersion: state.AuthVersion, LoginMethod: loginMethod}
+	payload := loginFlowPayload{AuthVersion: state.AuthVersion, LoginMethod: loginMethod, SessionOnly: !remember}
 	if migration != nil {
 		payload.PendingGitHubID, payload.PendingGitHubLegacyID = migration.GitHubID, migration.LegacyID
 	}
@@ -180,7 +186,7 @@ func CompleteLoginVerification(token string, verification *LoginVerification, me
 	}); err != nil {
 		return nil, nil, err
 	}
-	bundle, err := issueAuthBundle(session, session.SID+"."+refreshSecret, true)
+	bundle, err := issueAuthBundle(session, session.SID+"."+refreshSecret, true, !verification.payload.SessionOnly)
 	if err != nil {
 		_, _ = model.RevokeUserSession(session.UserID, session.SID, "token_issue_failed")
 		return nil, nil, err

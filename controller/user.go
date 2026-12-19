@@ -31,6 +31,7 @@ type LoginRequest struct {
 	Password          string `json:"password"`
 	PasswordEncrypted string `json:"password_encrypted"`
 	EncryptionKeyID   string `json:"encryption_key_id"`
+	Remember          *bool  `json:"remember,omitempty"`
 }
 
 func GetPasswordEncryptionKey(c *gin.Context) {
@@ -105,7 +106,11 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	setupLogin(&user, nil, c)
+	remember := true
+	if loginRequest.Remember != nil {
+		remember = *loginRequest.Remember
+	}
+	setupLoginWithRemember(&user, nil, remember, c)
 }
 
 // loginMethodFromContext 根据请求路径推导登录方式，用于登录审计日志。
@@ -157,7 +162,11 @@ func recordLoginAudit(user *model.User, c *gin.Context) {
 // pending legacy GitHub binding rewrite travels inside the challenge and is
 // written only when the verification completes.
 func setupLogin(user *model.User, migration *service.LegacyGitHubMigration, c *gin.Context) {
-	challenge, err := service.StartLoginVerification(user, loginMethodFromContext(c), migration)
+	setupLoginWithRemember(user, migration, true, c)
+}
+
+func setupLoginWithRemember(user *model.User, migration *service.LegacyGitHubMigration, remember bool, c *gin.Context) {
+	challenge, err := service.StartLoginVerificationWithRemember(user, loginMethodFromContext(c), migration, remember)
 	if err != nil {
 		writeSecurityOperationError(c, err)
 		return
@@ -167,10 +176,14 @@ func setupLogin(user *model.User, migration *service.LegacyGitHubMigration, c *g
 		common.ApiSuccess(c, challenge)
 		return
 	}
-	setupLoginAtAuthVersion(user, user.AuthVersion, c)
+	setupLoginAtAuthVersionWithRemember(user, user.AuthVersion, remember, c)
 }
 
 func setupLoginAtAuthVersion(user *model.User, expectedAuthVersion int64, c *gin.Context) {
+	setupLoginAtAuthVersionWithRemember(user, expectedAuthVersion, true, c)
+}
+
+func setupLoginAtAuthVersionWithRemember(user *model.User, expectedAuthVersion int64, remember bool, c *gin.Context) {
 	if user == nil || user.Id <= 0 || user.Status != common.UserStatusEnabled {
 		common.ApiErrorT(c, "User has been banned")
 		return
@@ -182,19 +195,21 @@ func setupLoginAtAuthVersion(user *model.User, expectedAuthVersion int64, c *gin
 	}
 	var bundle *service.AuthBundle
 	if expectedAuthVersion > 0 {
-		bundle, err = service.CreateLoginSessionAtAuthVersion(
+		bundle, err = service.CreateLoginSessionAtAuthVersionWithRemember(
 			user.Id,
 			expectedAuthVersion,
 			loginMethodFromContext(c),
 			c.ClientIP(),
 			c.Request.UserAgent(),
+			remember,
 		)
 	} else {
-		bundle, err = service.CreateLoginSession(
+		bundle, err = service.CreateLoginSessionWithRemember(
 			user.Id,
 			loginMethodFromContext(c),
 			c.ClientIP(),
 			c.Request.UserAgent(),
+			remember,
 		)
 	}
 	if err != nil {
@@ -207,7 +222,7 @@ func setupLoginAtAuthVersion(user *model.User, expectedAuthVersion int64, c *gin
 func writeLoginResponse(c *gin.Context, user *model.User, bundle *service.AuthBundle) {
 	c.Set("login_method", bundle.Session.LoginMethod)
 	model.UpdateUserLastLoginAt(user.Id)
-	service.WriteRefreshCookie(c, bundle.RefreshToken)
+	service.WriteRefreshCookieWithRemember(c, bundle.RefreshToken, bundle.Remember)
 	setAuthNoStore(c)
 	recordLoginAudit(user, c)
 	c.JSON(http.StatusOK, gin.H{

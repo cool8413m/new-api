@@ -115,6 +115,107 @@ func TestSecurityLoginCodeCompletesOnce(t *testing.T) {
 	}
 }
 
+func TestSecurityLoginRememberMeControlsCookieLifetime(t *testing.T) {
+	for _, remember := range []bool{false, true} {
+		t.Run(fmt.Sprintf("remember=%t", remember), func(t *testing.T) {
+			_, _ = setupSecurityEnrollmentTest(t)
+			previousPasswordLogin := common.PasswordLoginEnabled
+			common.PasswordLoginEnabled = true
+			t.Cleanup(func() { common.PasswordLoginEnabled = previousPasswordLogin })
+
+			router := gin.New()
+			router.POST("/api/user/login", Login)
+			router.POST("/api/user/auth/refresh", RefreshAuth)
+			body, err := common.Marshal(map[string]any{
+				"username": "enrollment-user",
+				"password": "enrollment-password",
+				"remember": remember,
+			})
+			require.NoError(t, err)
+			request := httptest.NewRequest(http.MethodPost, "/api/user/login", strings.NewReader(string(body)))
+			request.Header.Set("Content-Type", "application/json")
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, request)
+			require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+
+			cookies := map[string]*http.Cookie{}
+			for _, cookie := range response.Result().Cookies() {
+				cookies[cookie.Name] = cookie
+			}
+			refreshCookie := cookies[service.RefreshCookieName]
+			rememberCookie := cookies[service.RememberCookieName]
+			hintCookie := cookies[service.SessionHintCookieName]
+			require.NotNil(t, refreshCookie)
+			require.NotNil(t, rememberCookie)
+			require.NotNil(t, hintCookie)
+			if remember {
+				assert.Positive(t, refreshCookie.MaxAge)
+				assert.False(t, refreshCookie.Expires.IsZero())
+				assert.Equal(t, "1", rememberCookie.Value)
+				assert.Positive(t, rememberCookie.MaxAge)
+				assert.Positive(t, hintCookie.MaxAge)
+			} else {
+				assert.Zero(t, refreshCookie.MaxAge)
+				assert.True(t, refreshCookie.Expires.IsZero())
+				assert.Equal(t, "0", rememberCookie.Value)
+				assert.Zero(t, rememberCookie.MaxAge)
+				assert.True(t, rememberCookie.Expires.IsZero())
+				assert.Zero(t, hintCookie.MaxAge)
+				assert.True(t, hintCookie.Expires.IsZero())
+			}
+
+			refreshRequest := httptest.NewRequest(http.MethodPost, "/api/user/auth/refresh", nil)
+			refreshRequest.AddCookie(refreshCookie)
+			refreshRequest.AddCookie(rememberCookie)
+			refreshResponse := httptest.NewRecorder()
+			router.ServeHTTP(refreshResponse, refreshRequest)
+			require.Equal(t, http.StatusOK, refreshResponse.Code, refreshResponse.Body.String())
+			refreshed := map[string]*http.Cookie{}
+			for _, cookie := range refreshResponse.Result().Cookies() {
+				refreshed[cookie.Name] = cookie
+			}
+			require.NotNil(t, refreshed[service.RefreshCookieName])
+			if remember {
+				assert.Positive(t, refreshed[service.RefreshCookieName].MaxAge)
+			} else {
+				assert.Zero(t, refreshed[service.RefreshCookieName].MaxAge)
+				assert.True(t, refreshed[service.RefreshCookieName].Expires.IsZero())
+			}
+		})
+	}
+}
+
+func TestSecurityLoginRememberMeSurvivesTwoFactorChallenge(t *testing.T) {
+	user, _ := setupSecurityEnrollmentTest(t)
+	factor := &model.TwoFA{UserId: user.Id, Secret: "JBSWY3DPEHPK3PXP", IsEnabled: true}
+	require.NoError(t, model.DB.Create(factor).Error)
+	challenge, err := service.StartLoginVerificationWithRemember(user, "password", nil, false)
+	require.NoError(t, err)
+	require.NotNil(t, challenge)
+	code, err := totp.GenerateCode(factor.Secret, time.Now())
+	require.NoError(t, err)
+	body, err := common.Marshal(map[string]string{"flow_token": challenge.FlowToken, "code": code})
+	require.NoError(t, err)
+	router := gin.New()
+	router.POST("/api/user/login/2fa", Verify2FALogin)
+	response := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/api/user/login/2fa", strings.NewReader(string(body)))
+	request.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(response, request)
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+
+	cookies := map[string]*http.Cookie{}
+	for _, cookie := range response.Result().Cookies() {
+		cookies[cookie.Name] = cookie
+	}
+	require.NotNil(t, cookies[service.RefreshCookieName])
+	require.NotNil(t, cookies[service.RememberCookieName])
+	assert.Zero(t, cookies[service.RefreshCookieName].MaxAge)
+	assert.True(t, cookies[service.RefreshCookieName].Expires.IsZero())
+	assert.Equal(t, "0", cookies[service.RememberCookieName].Value)
+	assert.Zero(t, cookies[service.RememberCookieName].MaxAge)
+}
+
 func TestSecurityLoginRejectsChangedOrExpiredAuthorization(t *testing.T) {
 	for _, change := range []string{"expired", "disabled user", "auth version", "factor removed", "factor locked", "legacy flow", "wrong method", "other purpose"} {
 		t.Run(change, func(t *testing.T) {

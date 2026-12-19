@@ -213,7 +213,7 @@
   "auth.and": "および",
   "auth.welcomeBack": "サインインしました",
   "auth.invalidCredentials": "The username or password is incorrect.",
-  "auth.rememberMe": "Keep me signed in",
+  "auth.rememberMe": "ログイン状態を保持",
   "auth.resetTitle": "Reset your password.",
   "auth.resetSubtitle": "We will send a verification code to your email.",
   "auth.otpTitle": "One more step.",

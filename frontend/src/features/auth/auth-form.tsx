@@ -68,6 +68,7 @@ export function AuthForm(props: { mode: Mode; locale: Locale }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null)
+  const [remember, setRemember] = useState(true)
   const [status, setStatus] = useState<AuthStatus | null>(null)
   const [oauthBusy, setOauthBusy] = useState('')
   const [codeBusy, setCodeBusy] = useState(false)
@@ -128,6 +129,7 @@ export function AuthForm(props: { mode: Mode; locale: Locale }) {
       const response = await api.post<LoginResponse>('/api/user/login', {
         username: form.username.trim(),
         password: form.password,
+        remember,
       })
       if (response.require_verification && response.flow_token) {
         setChallenge({
@@ -433,6 +435,8 @@ export function AuthForm(props: { mode: Mode; locale: Locale }) {
           <label className='flex cursor-pointer items-center gap-2 text-[12px] text-muted'>
             <input
               type='checkbox'
+              checked={remember}
+              onChange={(event) => setRemember(event.target.checked)}
               className='size-3.5 rounded-[3px] border-line accent-[var(--accent)]'
             />
             {t('auth.rememberMe')}

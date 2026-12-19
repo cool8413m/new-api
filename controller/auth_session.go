@@ -30,7 +30,11 @@ func RefreshAuth(c *gin.Context) {
 		writeAuthSessionError(c, err)
 		return
 	}
-	service.WriteRefreshCookie(c, bundle.RefreshToken)
+	remember := true
+	if value, cookieErr := c.Cookie(service.RememberCookieName); cookieErr == nil && value == "0" {
+		remember = false
+	}
+	service.WriteRefreshCookieWithRemember(c, bundle.RefreshToken, remember)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",

@@ -23,6 +23,7 @@ export function SiteHeader(props: { brandName?: string; brandLogo?: string }) {
   const hydrated = useAuthStore((state) => state.hydrated)
 
   const links = [
+    { href: '/models', label: t('nav.models') },
     { href: '/pricing', label: t('nav.pricing') },
     { href: '/rankings', label: t('nav.rankings') },
     { href: '/about', label: t('nav.about') },

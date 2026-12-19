@@ -15,6 +15,7 @@ export function SiteFooter(props: { brandName?: string; brandLogo?: string; foot
     {
       title: t('footer.product'),
       links: [
+        { label: t('nav.models'), href: '/models' },
         { label: t('nav.pricing'), href: '/pricing' },
         { label: t('nav.rankings'), href: '/rankings' },
         { label: t('nav.console'), href: '/console' },

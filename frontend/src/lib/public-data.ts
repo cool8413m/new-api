@@ -7,6 +7,7 @@ export type PublicModel = {
   name: string
   provider: string
   description: string
+  icon?: string
   input: number
   output: number
   cache: number
@@ -231,11 +232,14 @@ async function loadPublicStatus(): Promise<PublicStatus> {
 
 export const getPublicStatus = cache(loadPublicStatus)
 
-export async function getPublicPricing(): Promise<PublicModel[]> {
+export async function getPublicPricing(options?: { fallback?: boolean }): Promise<PublicModel[]> {
+  const allowFallback = options?.fallback !== false
   const payload = asRecord(await fetchJson('/api/pricing'))
-  if (!payload) return fallbackModels
+  if (!payload) return allowFallback ? fallbackModels : []
   const data = payload.data
-  if (!Array.isArray(data) || data.length === 0) return fallbackModels
+  if (!Array.isArray(data) || data.length === 0) {
+    return allowFallback ? fallbackModels : []
+  }
 
   const vendors = Array.isArray(payload.vendors) ? payload.vendors : []
   const vendorNames = new Map<number, string>()
@@ -267,6 +271,7 @@ export async function getPublicPricing(): Promise<PublicModel[]> {
       name,
       provider: vendorNames.get(vendorId) ?? fallback?.provider ?? asString(record.owner_by, 'Other'),
       description: asString(record.description, fallback?.description ?? ''),
+      icon: asString(record.icon) || undefined,
       input,
       output,
       cache: input * cacheRatio,
@@ -284,7 +289,7 @@ export async function getPublicPricing(): Promise<PublicModel[]> {
     })
   }
 
-  return models.length ? models : fallbackModels
+  return models.length ? models : allowFallback ? fallbackModels : []
 }
 
 export async function getPublicRankings(): Promise<RankingRow[]> {

@@ -20,6 +20,10 @@ export async function readSeoConfig(): Promise<SeoConfig> {
       const docsPage = defaults.pages.find((page) => page.path === '/docs')
       if (docsPage) value.pages.push(docsPage)
     }
+    if (!value.pages.some((page) => page.path === '/models')) {
+      const modelsPage = defaults.pages.find((page) => page.path === '/models')
+      if (modelsPage) value.pages.push(modelsPage)
+    }
     memory = { value, at: Date.now() }
     return value
   } catch {

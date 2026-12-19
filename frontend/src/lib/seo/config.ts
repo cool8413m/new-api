@@ -103,6 +103,14 @@ const PAGES: Array<Omit<PageSeo, 'noindex'>> = [
     changeFrequency: 'weekly',
   },
   {
+    path: '/models',
+    title: 'Models - available through the gateway',
+    description:
+      'Every model currently available through this gateway. Copy the model ID and use it in API requests.',
+    priority: 0.9,
+    changeFrequency: 'daily',
+  },
+  {
     path: '/pricing',
     title: 'Pricing — live model rates',
     description:

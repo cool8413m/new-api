@@ -22,9 +22,11 @@ export function ModelDetail(props: {
   locale: Locale
   model: PublicModel
   related: PublicModel[]
+  basePath?: 'pricing' | 'models'
 }) {
   const messages = getMessages(props.locale)
   const t = (key: string) => messages[key] ?? key
+  const basePath = props.basePath ?? 'pricing'
   const seed = seeded(props.model.id)
   const latency = 240 + (seed % 480)
   const throughput = 42 + (seed % 90)
@@ -36,11 +38,11 @@ export function ModelDetail(props: {
   return (
     <div className='mx-auto max-w-[1100px] px-5 pb-24 pt-12 md:px-8 md:pt-16'>
       <Link
-        href={localePath(props.locale, '/pricing')}
+        href={localePath(props.locale, `/${basePath}`)}
         className='inline-flex items-center gap-1.5 text-[11px] text-muted transition-colors hover:text-ink'
       >
         <ArrowLeft className='size-3' />
-        {t('pricing.backToPricing')}
+        {basePath === 'models' ? t('models.backToModels') : t('pricing.backToPricing')}
       </Link>
 
       <div className='mt-8 flex flex-col justify-between gap-6 border-b border-line pb-8 md:flex-row md:items-start'>
@@ -167,7 +169,7 @@ export function ModelDetail(props: {
             {props.related.map((model) => (
               <Link
                 key={model.id}
-                href={localePath(props.locale, `/pricing/${model.id}`)}
+                href={localePath(props.locale, `/${basePath}/${model.id}`)}
                 className='group bg-surface p-4 transition-colors hover:bg-canvas/50'
               >
                 <div className='flex items-center gap-3'>

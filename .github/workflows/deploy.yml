@@ -1,0 +1,177 @@
+name: Deploy to server
+
+on:
+  push:
+    branches:
+      - custom/main
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Git ref to deploy'
+        required: false
+        default: 'custom/main'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            relaykit/go.sum
+            tokenkit/go.sum
+            pluginkit/go.sum
+
+      - name: Build backend
+        env:
+          GOWORK: 'off'
+        run: |
+          mkdir -p web/dist dist/backend
+          : > web/dist/index.html
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
+            -trimpath \
+            -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=${GITHUB_SHA::12}'" \
+            -o dist/backend/new-api .
+
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: frontend
+        env:
+          API_ORIGIN: ${{ vars.API_ORIGIN || 'http://127.0.0.1:3100' }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001' }}
+          SEO_ADMIN_BYPASS: 'false'
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          npm ci --force --no-audit --no-fund
+          npm run typecheck
+          npm run lint
+          npm run build
+
+      - name: Package release
+        run: |
+          mkdir -p dist/frontend
+          cp -R frontend/.next dist/frontend/.next
+          cp -R frontend/public dist/frontend/public
+          cp frontend/package.json frontend/package-lock.json frontend/next.config.ts frontend/tsconfig.json dist/frontend/
+          cp -R frontend/node_modules dist/frontend/node_modules
+          tar -C dist -czf "new-api-release-${GITHUB_SHA}.tar.gz" backend frontend
+
+      - name: Validate deployment secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository secret: ${name}"
+              exit 1
+            fi
+          done
+
+      - name: Configure SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "${DEPLOY_PORT:-22}" -H "$DEPLOY_HOST" > ~/.ssh/known_hosts
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Upload release bundle
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          PORT="${DEPLOY_PORT:-22}"
+          scp -P "$PORT" -i ~/.ssh/deploy_key -o BatchMode=yes \
+            "new-api-release-${GITHUB_SHA}.tar.gz" \
+            "${DEPLOY_USER}@${DEPLOY_HOST}:/tmp/new-api-release-${GITHUB_SHA}.tar.gz"
+          scp -P "$PORT" -i ~/.ssh/deploy_key -o BatchMode=yes \
+            "deploy/ci-remote-deploy.sh" \
+            "${DEPLOY_USER}@${DEPLOY_HOST}:/tmp/new-api-remote-deploy-${GITHUB_SHA}.sh"
+
+      - name: Deploy on server
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/new-api' }}
+          DEPLOY_BACKEND_SERVICE: ${{ vars.DEPLOY_BACKEND_SERVICE || 'new-api' }}
+          DEPLOY_FRONTEND_SERVICE: ${{ vars.DEPLOY_FRONTEND_SERVICE || 'new-api-frontend' }}
+          DEPLOY_BACKEND_RESTART_COMMAND: ${{ vars.DEPLOY_BACKEND_RESTART_COMMAND }}
+          DEPLOY_FRONTEND_RESTART_COMMAND: ${{ vars.DEPLOY_FRONTEND_RESTART_COMMAND }}
+        run: |
+          PORT="${DEPLOY_PORT:-22}"
+          REMOTE_COMMAND=$(printf 'RELEASE_ID=%q DEPLOY_ARCHIVE=%q DEPLOY_PATH=%q DEPLOY_BACKEND_SERVICE=%q DEPLOY_FRONTEND_SERVICE=%q DEPLOY_BACKEND_RESTART_COMMAND=%q DEPLOY_FRONTEND_RESTART_COMMAND=%q bash %q' \
+            "$GITHUB_SHA" \
+            "/tmp/new-api-release-${GITHUB_SHA}.tar.gz" \
+            "$DEPLOY_PATH" \
+            "$DEPLOY_BACKEND_SERVICE" \
+            "$DEPLOY_FRONTEND_SERVICE" \
+            "$DEPLOY_BACKEND_RESTART_COMMAND" \
+            "$DEPLOY_FRONTEND_RESTART_COMMAND" \
+            "/tmp/new-api-remote-deploy-${GITHUB_SHA}.sh")
+          ssh -p "$PORT" -i ~/.ssh/deploy_key -o BatchMode=yes \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" "$REMOTE_COMMAND"
+
+      - name: Health check
+        if: ${{ vars.DEPLOY_HEALTHCHECK_URL != '' }}
+        env:
+          HEALTHCHECK_URL: ${{ vars.DEPLOY_HEALTHCHECK_URL }}
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS --max-time 5 "$HEALTHCHECK_URL" >/dev/null; then
+              echo "Health check passed: ${HEALTHCHECK_URL}"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Health check failed: ${HEALTHCHECK_URL}"
+          exit 1
+
+      - name: Deployment summary
+        env:
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/new-api' }}
+        run: |
+          {
+            echo "### Deployment complete"
+            echo ""
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Backend: \`${DEPLOY_PATH}/backend/new-api\`"
+            echo "- Frontend: \`${DEPLOY_PATH}/frontend\`"
+          } >> "$GITHUB_STEP_SUMMARY"

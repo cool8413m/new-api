@@ -184,13 +184,11 @@ export function ModelsPage() {
   const [docLoading, setDocLoading] = useState(false)
   const docRequestSeq = useRef(0)
 
-  const path = applied
-    ? `/api/models/search?keyword=${encodeURIComponent(applied)}&p=${page}&page_size=20`
-    : `/api/models/?p=${page}&page_size=20`
+  const path = `/api/models/search?keyword=${encodeURIComponent(applied)}&p=${page}&page_size=20`
   const remote = useRemote<PageResponse>(path, emptyPage)
   const missingModels = useRemote<string[]>('/api/models/missing', [])
   const enabledModels = useRemote<string[]>('/api/channel/models_enabled', [])
-  const allModels = useRemote<PageResponse>('/api/models/?p=1&page_size=100', emptyPage)
+  const allModels = useRemote<PageResponse>('/api/models/search?keyword=&p=1&page_size=100', emptyPage)
   const rows = useMemo(() => remote.data.items ?? [], [remote.data.items])
   const total = remote.data.total ?? 0
   const pageSize = remote.data.page_size || 20

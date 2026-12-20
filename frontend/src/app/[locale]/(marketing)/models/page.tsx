@@ -48,6 +48,7 @@ export default async function Page(props: { params: Promise<{ locale: string }> 
         ...model,
         description:
           model.description || doc?.seo_description || doc?.geo_summary || '',
+        doc,
         endpoints,
       }
     })

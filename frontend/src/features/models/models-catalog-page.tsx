@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { MarkdownDoc } from '@/components/markdown-doc'
 import { ImpactPageHero } from '@/components/marketing/impact-page-hero'
 import { ProviderMark } from '@/components/provider-mark'
 import { Badge } from '@/components/ui/badge'
@@ -455,9 +456,20 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
                           </button>
                         </div>
 
-                        <p className='mt-3 line-clamp-3 min-h-[3.75rem] text-[11.5px] leading-5 text-muted'>
-                          {model.description || t('models.fallbackDescription')}
-                        </p>
+                        <div className='relative mt-3 min-h-[4.5rem] max-h-[5.75rem] overflow-hidden'>
+                          <MarkdownDoc
+                            compact
+                            content={
+                              model.doc?.content?.trim() ||
+                              model.description ||
+                              t('models.fallbackDescription')
+                            }
+                          />
+                          <div
+                            aria-hidden
+                            className='pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-surface via-surface/70 to-transparent'
+                          />
+                        </div>
 
                         {model.tags.length > 0 ? (
                           <div className='mt-3 flex flex-wrap gap-1'>

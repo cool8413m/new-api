@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { cn } from '@/lib/utils'
+
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g)
   return tokens.map((token, index) => {
@@ -29,14 +31,15 @@ function isBlockStart(line: string) {
   return (
     line.trim() === '' ||
     line.startsWith('```') ||
-    /^#{1,4}\s/.test(line) ||
+    /^#{1,4}\s*\S/.test(line) ||
     /^[-*]\s/.test(line) ||
     /^\d+\.\s/.test(line) ||
     line.startsWith('> ')
   )
 }
 
-export function MarkdownDoc(props: { content: string }) {
+export function MarkdownDoc(props: { content: string; compact?: boolean }) {
+  const compact = props.compact === true
   const lines = props.content.replace(/\r\n/g, '\n').split('\n')
   const blocks: ReactNode[] = []
   let index = 0
@@ -60,7 +63,12 @@ export function MarkdownDoc(props: { content: string }) {
       blocks.push(
         <pre
           key={`code-${key++}`}
-          className='overflow-x-auto rounded-md border border-line bg-[#0d1210] p-4 text-[11px] leading-6 text-[#c9d5ce]'
+          className={cn(
+            'overflow-x-auto rounded-md border border-line bg-[#0d1210] text-[#c9d5ce]',
+            compact
+              ? 'p-2.5 text-[10px] leading-5'
+              : 'p-4 text-[11px] leading-6'
+          )}
         >
           <code>{codeLines.join('\n')}</code>
         </pre>
@@ -68,25 +76,45 @@ export function MarkdownDoc(props: { content: string }) {
       continue
     }
 
-    const heading = line.match(/^(#{1,4})\s+(.+)$/)
+    const heading = line.match(/^(#{1,4})\s*(.+)$/)
     if (heading) {
       const level = heading[1].length
       const text = renderInline(heading[2], `h-${key}`)
       if (level <= 1) {
         blocks.push(
-          <h2 key={`h-${key++}`} className='text-[22px] font-medium tracking-[-0.03em] text-ink'>
+          <h2
+            key={`h-${key++}`}
+            className={cn(
+              'font-medium tracking-[-0.03em] text-ink',
+              compact ? 'text-[13px] leading-5' : 'text-[22px]'
+            )}
+          >
             {text}
           </h2>
         )
       } else if (level === 2) {
         blocks.push(
-          <h3 key={`h-${key++}`} className='text-[17px] font-medium tracking-[-0.02em] text-ink'>
+          <h3
+            key={`h-${key++}`}
+            className={cn(
+              'font-medium text-ink',
+              compact
+                ? 'text-[12.5px] leading-5'
+                : 'text-[17px] tracking-[-0.02em]'
+            )}
+          >
             {text}
           </h3>
         )
       } else {
         blocks.push(
-          <h4 key={`h-${key++}`} className='text-[14px] font-medium text-ink'>
+          <h4
+            key={`h-${key++}`}
+            className={cn(
+              'font-medium text-ink',
+              compact ? 'text-[12px] leading-5' : 'text-[14px]'
+            )}
+          >
             {text}
           </h4>
         )
@@ -102,7 +130,15 @@ export function MarkdownDoc(props: { content: string }) {
         index += 1
       }
       blocks.push(
-        <ul key={`ul-${key++}`} className='ml-5 list-disc space-y-1.5 text-[13px] leading-7 text-muted'>
+        <ul
+          key={`ul-${key++}`}
+          className={cn(
+            'list-disc text-muted',
+            compact
+              ? 'ml-4 space-y-0.5 text-[11.5px] leading-5'
+              : 'ml-5 space-y-1.5 text-[13px] leading-7'
+          )}
+        >
           {items.map((item, itemIndex) => (
             <li key={itemIndex}>{renderInline(item, `ul-${key}-${itemIndex}`)}</li>
           ))}
@@ -118,7 +154,15 @@ export function MarkdownDoc(props: { content: string }) {
         index += 1
       }
       blocks.push(
-        <ol key={`ol-${key++}`} className='ml-5 list-decimal space-y-1.5 text-[13px] leading-7 text-muted'>
+        <ol
+          key={`ol-${key++}`}
+          className={cn(
+            'list-decimal text-muted',
+            compact
+              ? 'ml-4 space-y-0.5 text-[11.5px] leading-5'
+              : 'ml-5 space-y-1.5 text-[13px] leading-7'
+          )}
+        >
           {items.map((item, itemIndex) => (
             <li key={itemIndex}>{renderInline(item, `ol-${key}-${itemIndex}`)}</li>
           ))}
@@ -136,7 +180,12 @@ export function MarkdownDoc(props: { content: string }) {
       blocks.push(
         <blockquote
           key={`quote-${key++}`}
-          className='border-l-2 border-accent/50 bg-accent/5 px-4 py-3 text-[13px] leading-7 text-muted'
+          className={cn(
+            'border-l-2 border-accent/50 bg-accent/5 text-muted',
+            compact
+              ? 'px-3 py-2 text-[11.5px] leading-5'
+              : 'px-4 py-3 text-[13px] leading-7'
+          )}
         >
           {renderInline(quoteLines.join(' '), `quote-${key}`)}
         </blockquote>
@@ -151,11 +200,17 @@ export function MarkdownDoc(props: { content: string }) {
       index += 1
     }
     blocks.push(
-      <p key={`p-${key++}`} className='text-[13px] leading-7 text-muted'>
+      <p
+        key={`p-${key++}`}
+        className={cn(
+          'text-muted',
+          compact ? 'text-[11.5px] leading-5' : 'text-[13px] leading-7'
+        )}
+      >
         {renderInline(paragraphLines.join(' '), `p-${key}`)}
       </p>
     )
   }
 
-  return <div className='space-y-4'>{blocks}</div>
+  return <div className={compact ? 'space-y-2' : 'space-y-4'}>{blocks}</div>
 }

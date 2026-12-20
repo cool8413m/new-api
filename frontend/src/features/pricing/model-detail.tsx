@@ -48,6 +48,13 @@ function buildModelExamples(
 
   if (protocols?.task_model && protocols.protocols.length > 0) {
     const examples: GeneratedExample[] = []
+    const queryEndpoint = (template?: string) =>
+      template
+        ? endpoint(template)
+            .replace(':task_id', '$TASK_ID')
+            .replace(':response_id', '$RESPONSE_ID')
+            .replace(':id', '$TASK_ID')
+        : ''
     protocols.protocols.forEach((item, index) => {
       const media = item.media || 'task'
       const path = item.path
@@ -79,11 +86,7 @@ function buildModelExamples(
           })
           return
         }
-        const queryPath = item.query_path
-          ? endpoint(item.query_path)
-              .replace(':task_id', '$TASK_ID')
-              .replace(':id', '$TASK_ID')
-          : ''
+        const queryPath = queryEndpoint(item.query_path)
         const queryExample = queryPath
           ? `\n\n# Query task status\ncurl ${queryPath} \\\n  -H "Authorization: Bearer $API_KEY"`
           : ''
@@ -108,6 +111,10 @@ curl ${path} \\
         return
       }
       if (item.protocol === 'openai_video') {
+        const queryPath = queryEndpoint(item.query_path)
+        const queryExample = queryPath
+          ? `\n\n# Query task status\ncurl ${queryPath} \\\n  -H "Authorization: Bearer $API_KEY"`
+          : ''
         examples.push({
           id: `task-${index}-openai-video`,
           title: t('models.protocol.openaiVideo'),
@@ -120,7 +127,7 @@ curl ${path} \\
     "prompt": "A golden retriever running on a beach at sunset",
     "seconds": 5,
     "metadata": { "resolution": "720p", "ratio": "16:9" }
-  }'`,
+  }'${queryExample}`,
         })
         return
       }
@@ -141,24 +148,30 @@ curl ${path} \\
         return
       }
       if (item.protocol === 'openai_responses') {
+        const background = Boolean(item.supports?.includes('background'))
+        const backgroundField = background ? '    "background": true,\n' : ''
         const body =
           media === 'image'
             ? `{
-    "model": "${name}",
+${backgroundField}    "model": "${name}",
     "input": "A glass cat on a minimal studio backdrop",
     "size": "2K"
   }`
             : media === 'video'
               ? `{
-    "model": "${name}",
+${backgroundField}    "model": "${name}",
     "input": "A golden retriever running on a beach at sunset",
     "seconds": 6,
     "size": "1280x720"
   }`
               : `{
-    "model": "${name}",
+${backgroundField}    "model": "${name}",
     "input": "Hello"
   }`
+        const queryPath = background ? queryEndpoint(item.query_path) : ''
+        const queryExample = queryPath
+          ? `\n\n# Query response status\ncurl ${queryPath} \\\n  -H "Authorization: Bearer $API_KEY"`
+          : ''
         examples.push({
           id: `task-${index}-openai-responses`,
           title: t('models.protocol.openaiResponses'),
@@ -166,7 +179,7 @@ curl ${path} \\
           code: `curl ${path} \\
   -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '${body}'`,
+  -d '${body}'${queryExample}`,
         })
       }
     })

@@ -200,6 +200,39 @@ const CODE_VIDEO_QUERY = `curl {{origin}}/v1/videos/task_xxx \\
 curl "{{origin}}/v1/videos/task_xxx/content" \\
   -H "Authorization: Bearer $API_KEY"`
 
+const CODE_VIDEO_STATUS_RESPONSE = `{
+  "id": "task_xxx",
+  "object": "video",
+  "model": "{{model}}",
+  "status": "in_progress",
+  "progress": 42,
+  "created_at": 1760000000,
+  "completed_at": 1760000120,
+  "error": {
+    "code": "video_generation_failed",
+    "message": "The video generation task failed."
+  }
+}`
+
+const CODE_RESPONSES_RETRIEVE_RESPONSE = `{
+  "id": "resp_xxx",
+  "object": "response",
+  "created_at": 1760000000,
+  "status": "in_progress",
+  "background": true,
+  "completed_at": null,
+  "error": null,
+  "incomplete_details": null,
+  "model": "{{model}}",
+  "output": [],
+  "usage": null,
+  "metadata": {
+    "task_id": "task_xxx",
+    "task_status": "in_progress",
+    "retrieval_path": "/v1/responses/resp_xxx"
+  }
+}`
+
 const CODE_SEEDANCE_NATIVE = `curl {{origin}}/api/v3/contents/generations/tasks \\
   -H "Authorization: Bearer $API_KEY" \\
   -H "Content-Type: application/json" \\
@@ -1130,9 +1163,26 @@ const en: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: 'Background task-plugin responses can be retrieved using the response ID returned by creation. Retrieval returns a Responses-shaped object for tasks owned by the current user.',
+            text: 'Background task-plugin responses can be retrieved using the response ID returned by creation. Send `"background": true` when creating a task-plugin response to receive a response ID for polling; then poll `GET /v1/responses/:response_id` until `status` is `completed` or `failed`. Retrieval only returns tasks owned by the current user.',
           },
           { type: 'code', label: 'curl', code: CODE_RESPONSES_GET },
+          {
+            type: 'table',
+            headers: ['Field', 'Type', 'Description'],
+            rows: [
+              ['id', 'string', 'Response ID returned by creation'],
+              ['object', 'string', 'Always `response`'],
+              ['status', 'string', '`queued`, `in_progress`, `completed`, `failed` (or `incomplete`)'],
+              ['background', 'boolean', 'Whether the response was created in background mode'],
+              ['created_at', 'integer', 'Unix timestamp when the response was created'],
+              ['completed_at', 'integer / null', 'Unix timestamp when the response reached a terminal state'],
+              ['model', 'string', 'Model name used for the task'],
+              ['output', 'array', 'Empty while pending; contains the final output items when completed'],
+              ['error', 'object / null', 'Failure details when `status` is `failed`'],
+              ['metadata', 'object', 'Gateway task fields: `task_id`, `task_status`, and `retrieval_path`'],
+            ],
+          },
+          { type: 'code', label: 'status response', code: CODE_RESPONSES_RETRIEVE_RESPONSE },
           {
             type: 'callout',
             tone: 'info',
@@ -1254,10 +1304,29 @@ const en: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: '`POST {{origin}}/v1/videos` submits a video generation task. Poll `GET /v1/videos/:task_id` for status and fetch the file with `GET /v1/videos/:task_id/content`.',
+            text: '`POST {{origin}}/v1/videos` submits a video generation task. Poll `GET /v1/videos/:task_id` for status and fetch the file with `GET /v1/videos/:task_id/content` after `status` becomes `completed`.',
           },
           { type: 'code', label: 'submit', code: CODE_VIDEO },
           { type: 'code', label: 'status & content', code: CODE_VIDEO_QUERY },
+          {
+            type: 'table',
+            headers: ['Field', 'Type', 'Description'],
+            rows: [
+              ['id', 'string', 'Video task ID returned by submission'],
+              ['object', 'string', 'Always `video`'],
+              ['model', 'string', 'Model name used for the task'],
+              ['status', 'string', '`queued`, `in_progress`, `completed` or `failed`'],
+              ['progress', 'integer', 'Progress percentage from 0 to 100'],
+              ['created_at', 'integer', 'Unix timestamp when the task was created'],
+              ['completed_at', 'integer', 'Unix timestamp when the task reached a terminal state (when available)'],
+              ['error', 'object', 'Failure details `{ "code", "message" }`, present when `status` is `failed`'],
+            ],
+          },
+          { type: 'code', label: 'status response', code: CODE_VIDEO_STATUS_RESPONSE },
+          {
+            type: 'paragraph',
+            text: '`GET /v1/videos/:task_id/content` returns the generated video once the task is completed. Provider-specific status responses may contain additional fields.',
+          },
         ],
       },
       {
@@ -2153,9 +2222,26 @@ const zh: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: '后台任务插件响应可通过创建时返回的 response ID 查询。查询接口只返回当前用户拥有的任务，并使用 Responses 结构。',
+            text: '后台任务插件响应可通过创建时返回的 response ID 查询。创建时传入 `"background": true` 才会返回用于轮询的 response ID；随后请求 `GET /v1/responses/:response_id`，直到 `status` 变为 `completed` 或 `failed`。查询接口只返回当前用户拥有的任务。',
           },
           { type: 'code', label: 'curl', code: CODE_RESPONSES_GET },
+          {
+            type: 'table',
+            headers: ['字段', '类型', '说明'],
+            rows: [
+              ['id', 'string', '创建时返回的 Response ID'],
+              ['object', 'string', '固定为 `response`'],
+              ['status', 'string', '`queued`、`in_progress`、`completed`、`failed`（或 `incomplete`）'],
+              ['background', 'boolean', '是否以后台模式创建'],
+              ['created_at', 'integer', '创建时间的 Unix 时间戳'],
+              ['completed_at', 'integer / null', '进入终态时的 Unix 时间戳'],
+              ['model', 'string', '任务使用的模型名称'],
+              ['output', 'array', '处理中为空数组；完成后包含最终输出项'],
+              ['error', 'object / null', '`status` 为 `failed` 时的失败详情'],
+              ['metadata', 'object', '网关任务字段：`task_id`、`task_status`、`retrieval_path`'],
+            ],
+          },
+          { type: 'code', label: '状态响应', code: CODE_RESPONSES_RETRIEVE_RESPONSE },
           {
             type: 'callout',
             tone: 'info',
@@ -2277,10 +2363,29 @@ const zh: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: '`POST {{origin}}/v1/videos` 提交视频生成任务。使用 `GET /v1/videos/:task_id` 查询状态，使用 `GET /v1/videos/:task_id/content` 获取文件。',
+            text: '`POST {{origin}}/v1/videos` 提交视频生成任务。使用 `GET /v1/videos/:task_id` 查询状态，并在 `status` 变为 `completed` 后通过 `GET /v1/videos/:task_id/content` 获取文件。',
           },
           { type: 'code', label: '提交任务', code: CODE_VIDEO },
           { type: 'code', label: '查询状态与内容', code: CODE_VIDEO_QUERY },
+          {
+            type: 'table',
+            headers: ['字段', '类型', '说明'],
+            rows: [
+              ['id', 'string', '提交任务时返回的视频任务 ID'],
+              ['object', 'string', '固定为 `video`'],
+              ['model', 'string', '任务使用的模型名称'],
+              ['status', 'string', '`queued`、`in_progress`、`completed` 或 `failed`'],
+              ['progress', 'integer', '进度百分比，范围 0 到 100'],
+              ['created_at', 'integer', '任务创建时间的 Unix 时间戳'],
+              ['completed_at', 'integer', '任务进入终态时的 Unix 时间戳（可用时返回）'],
+              ['error', 'object', '`status` 为 `failed` 时的失败详情 `{ "code", "message" }`'],
+            ],
+          },
+          { type: 'code', label: '状态响应', code: CODE_VIDEO_STATUS_RESPONSE },
+          {
+            type: 'paragraph',
+            text: '任务完成后，`GET /v1/videos/:task_id/content` 返回生成的视频文件。部分供应商的状态响应可能包含额外字段。',
+          },
         ],
       },
       {
@@ -3105,9 +3210,26 @@ const zhTW: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: '背景任務外掛回應可透過建立時回傳的 response ID 查詢。查詢介面只回傳目前使用者擁有的任務，並使用 Responses 結構。',
+            text: '背景任務外掛回應可透過建立時回傳的 response ID 查詢。建立時傳入 `"background": true` 才會回傳用於輪詢的 response ID；接著請求 `GET /v1/responses/:response_id`，直到 `status` 變成 `completed` 或 `failed`。查詢介面只回傳目前使用者擁有的任務。',
           },
           { type: 'code', label: 'curl', code: CODE_RESPONSES_GET },
+          {
+            type: 'table',
+            headers: ['欄位', '類型', '說明'],
+            rows: [
+              ['id', 'string', '建立時回傳的 Response ID'],
+              ['object', 'string', '固定為 `response`'],
+              ['status', 'string', '`queued`、`in_progress`、`completed`、`failed`（或 `incomplete`）'],
+              ['background', 'boolean', '是否以背景模式建立'],
+              ['created_at', 'integer', '建立時間的 Unix 時間戳'],
+              ['completed_at', 'integer / null', '進入終態時的 Unix 時間戳'],
+              ['model', 'string', '任務使用的模型名稱'],
+              ['output', 'array', '處理中為空陣列；完成後包含最終輸出項目'],
+              ['error', 'object / null', '`status` 為 `failed` 時的失敗詳情'],
+              ['metadata', 'object', '閘道任務欄位：`task_id`、`task_status`、`retrieval_path`'],
+            ],
+          },
+          { type: 'code', label: '狀態回應', code: CODE_RESPONSES_RETRIEVE_RESPONSE },
           {
             type: 'callout',
             tone: 'info',
@@ -3229,10 +3351,29 @@ const zhTW: DocPage[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: '`POST {{origin}}/v1/videos` 提交影片生成任務。使用 `GET /v1/videos/:task_id` 查詢狀態，使用 `GET /v1/videos/:task_id/content` 取得檔案。',
+            text: '`POST {{origin}}/v1/videos` 提交影片生成任務。使用 `GET /v1/videos/:task_id` 查詢狀態，並在 `status` 變成 `completed` 後透過 `GET /v1/videos/:task_id/content` 取得檔案。',
           },
           { type: 'code', label: '提交任務', code: CODE_VIDEO },
           { type: 'code', label: '查詢狀態與內容', code: CODE_VIDEO_QUERY },
+          {
+            type: 'table',
+            headers: ['欄位', '類型', '說明'],
+            rows: [
+              ['id', 'string', '提交任務時回傳的影片任務 ID'],
+              ['object', 'string', '固定為 `video`'],
+              ['model', 'string', '任務使用的模型名稱'],
+              ['status', 'string', '`queued`、`in_progress`、`completed` 或 `failed`'],
+              ['progress', 'integer', '進度百分比，範圍 0 到 100'],
+              ['created_at', 'integer', '任務建立時間的 Unix 時間戳'],
+              ['completed_at', 'integer', '任務進入終態時的 Unix 時間戳（可用時回傳）'],
+              ['error', 'object', '`status` 為 `failed` 時的失敗詳情 `{ "code", "message" }`'],
+            ],
+          },
+          { type: 'code', label: '狀態回應', code: CODE_VIDEO_STATUS_RESPONSE },
+          {
+            type: 'paragraph',
+            text: '任務完成後，`GET /v1/videos/:task_id/content` 會回傳生成的影片檔案。部分供應商的狀態回應可能包含額外欄位。',
+          },
         ],
       },
       {

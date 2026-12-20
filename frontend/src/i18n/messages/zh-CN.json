@@ -2282,5 +2282,6 @@
   "docs.errorCatalog.retryable": "是否可重试",
   "docs.errorCatalog.message": "默认返回信息",
   "docs.errorCatalog.retryableYes": "可重试",
-  "docs.errorCatalog.retryableNo": "不建议重试"
+  "docs.errorCatalog.retryableNo": "不建议重试",
+  "models.fallbackDescription": "该模型已接入当前网关，可在模型详情页查看支持的协议、调用示例和实时价格。"
 }

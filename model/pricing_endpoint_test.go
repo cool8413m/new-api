@@ -292,3 +292,29 @@ func TestCacheUpdateChannelSyncsAdvancedCustomConfig(t *testing.T) {
 
 	assert.Nil(t, channel2advancedCustomConfig[401])
 }
+
+func TestPricingDefaultVendorFillsEmptyMetadataVendor(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+
+	insertPricingEndpointChannel(t, 402, constant.ChannelTypeOpenAI, dto.ChannelOtherSettings{})
+	insertPricingEndpointAbility(t, 402, "gpt-4o")
+	require.NoError(t, DB.Create(&Model{
+		ModelName: "gpt-4o",
+		Status:    1,
+		NameRule:  NameRuleExact,
+	}).Error)
+
+	pricing := GetPricing()
+	require.Len(t, pricing, 1)
+	require.NotZero(t, pricing[0].VendorID)
+
+	vendors := GetVendors()
+	var vendorName string
+	for _, vendor := range vendors {
+		if vendor.ID == pricing[0].VendorID {
+			vendorName = vendor.Name
+			break
+		}
+	}
+	assert.Equal(t, "OpenAI", vendorName)
+}

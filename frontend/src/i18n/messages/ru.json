@@ -1847,5 +1847,6 @@
   "docs.errorCatalog.retryable": "Повтор",
   "docs.errorCatalog.message": "Сообщение по умолчанию",
   "docs.errorCatalog.retryableYes": "Можно повторить",
-  "docs.errorCatalog.retryableNo": "Не повторять"
+  "docs.errorCatalog.retryableNo": "Не повторять",
+  "models.fallbackDescription": "Модель доступна через этот шлюз. Поддерживаемые протоколы и актуальные цены смотрите на странице модели."
 }

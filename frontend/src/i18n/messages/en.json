@@ -2282,5 +2282,6 @@
   "docs.errorCatalog.retryable": "Retryable",
   "docs.errorCatalog.message": "Default message",
   "docs.errorCatalog.retryableYes": "Retryable",
-  "docs.errorCatalog.retryableNo": "No retry"
+  "docs.errorCatalog.retryableNo": "No retry",
+  "models.fallbackDescription": "Available through this gateway. Open the model details for supported protocols and live pricing."
 }

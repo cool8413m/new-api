@@ -1847,5 +1847,6 @@
   "docs.errorCatalog.retryable": "Có thể thử lại",
   "docs.errorCatalog.message": "Thông báo mặc định",
   "docs.errorCatalog.retryableYes": "Có thể thử lại",
-  "docs.errorCatalog.retryableNo": "Không thử lại"
+  "docs.errorCatalog.retryableNo": "Không thử lại",
+  "models.fallbackDescription": "Mô hình hiện có sẵn qua cổng này. Xem chi tiết mô hình để biết giao thức hỗ trợ và giá hiện tại."
 }

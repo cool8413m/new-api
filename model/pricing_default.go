@@ -83,9 +83,7 @@ func initDefaultVendorMapping(metaMap map[string]*Model, vendorMap map[int]*Vend
 	})
 	for _, ability := range enableAbilities {
 		modelName := ability.Model
-		if _, exists := metaMap[modelName]; exists {
-			continue
-		}
+		meta, exists := metaMap[modelName]
 
 		// 匹配供应商
 		vendorID := 0
@@ -96,6 +94,15 @@ func initDefaultVendorMapping(metaMap map[string]*Model, vendorMap map[int]*Vend
 				vendorID = getDisplayVendor(vendorName, vendorMap)
 				break
 			}
+		}
+
+		if exists {
+			// Metadata rows created without a vendor (or with a cleared vendor)
+			// still get the default display vendor instead of falling into "Other".
+			if meta != nil && meta.VendorID == 0 && vendorID != 0 {
+				meta.VendorID = vendorID
+			}
+			continue
 		}
 
 		// 创建模型元数据

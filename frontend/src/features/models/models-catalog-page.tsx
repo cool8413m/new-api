@@ -16,8 +16,24 @@ import { modelSlug, providerSlug } from '@/lib/model-path'
 import type { PublicModel } from '@/lib/public-data'
 import { cn } from '@/lib/utils'
 
-function endpointLabel(endpoint: string) {
-  return endpoint.replace(/_/g, ' ')
+function endpointLabel(endpoint: string, t: (key: string) => string) {
+  switch (endpoint) {
+    case 'native':
+      return t('models.protocol.native')
+    case 'openai_video':
+    case 'openai-video':
+      return t('models.protocol.openaiVideo')
+    case 'openai_image':
+    case 'image-generation':
+      return t('models.protocol.openaiImage')
+    case 'openai_responses':
+    case 'openai-response':
+      return t('models.protocol.openaiResponses')
+    case 'openai':
+      return 'OpenAI'
+    default:
+      return endpoint.replace(/_/g, ' ')
+  }
 }
 
 function modelSeries(name: string) {
@@ -76,7 +92,6 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
   const { t } = useI18n()
   const [search, setSearch] = useState('')
   const [provider, setProvider] = useState('all')
-  const [group, setGroup] = useState('all')
   const [capability, setCapability] = useState('all')
   const [series, setSeries] = useState('all')
   const [copied, setCopied] = useState<string | null>(null)
@@ -95,24 +110,20 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
       .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
       .map(([value]) => value)
   }, [props.models])
-  const groups = useMemo(
-    () => Array.from(new Set(props.models.flatMap((model) => model.groups).filter(Boolean))).sort(),
-    [props.models]
-  )
   const capabilities = useMemo(
     () =>
       Array.from(
         new Set(
           props.models.flatMap((model) => [
             ...model.tags,
-            ...model.endpoints.map(endpointLabel),
+            ...model.endpoints.map((endpoint) => endpointLabel(endpoint, t)),
           ])
         )
       )
         .filter(Boolean)
         .sort()
         .slice(0, 24),
-    [props.models]
+    [props.models, t]
   )
   const endpointCount = useMemo(
     () => new Set(props.models.flatMap((model) => model.endpoints)).size,
@@ -121,7 +132,10 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
   const popular = useMemo(() => {
     const counts = new Map<string, number>()
     for (const model of props.models) {
-      for (const tag of [...model.tags, ...model.endpoints.map(endpointLabel)]) {
+      for (const tag of [
+        ...model.tags,
+        ...model.endpoints.map((endpoint) => endpointLabel(endpoint, t)),
+      ]) {
         if (!tag) continue
         counts.set(tag, (counts.get(tag) ?? 0) + 1)
       }
@@ -130,19 +144,20 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
       .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
       .slice(0, 8)
       .map(([name]) => name)
-  }, [props.models])
+  }, [props.models, t])
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
     return props.models
       .filter((model) => {
         if (provider !== 'all' && model.provider !== provider) return false
-        if (group !== 'all' && !model.groups.includes(group)) return false
         if (series !== 'all' && modelSeries(model.name) !== series) return false
         if (
           capability !== 'all' &&
           !model.tags.includes(capability) &&
-          !model.endpoints.some((endpoint) => endpointLabel(endpoint) === capability)
+          !model.endpoints.some(
+            (endpoint) => endpointLabel(endpoint, t) === capability
+          )
         ) {
           return false
         }
@@ -160,19 +175,17 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
         return searchable.includes(query)
       })
       .sort((left, right) => left.name.localeCompare(right.name))
-  }, [capability, group, props.models, provider, search, series])
+  }, [capability, props.models, provider, search, series, t])
 
   const hasFilters =
     search !== '' ||
     provider !== 'all' ||
-    group !== 'all' ||
     capability !== 'all' ||
     series !== 'all'
 
   function resetFilters() {
     setSearch('')
     setProvider('all')
-    setGroup('all')
     setCapability('all')
     setSeries('all')
   }
@@ -341,15 +354,6 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
                     />
                   </div>
                   <div>
-                    <p className='mb-2 text-[10px] font-medium text-muted'>{t('common.group')}</p>
-                    <FilterPills
-                      values={groups}
-                      selected={group}
-                      allLabel={t('common.all')}
-                      onChange={setGroup}
-                    />
-                  </div>
-                  <div>
                     <p className='mb-2 text-[10px] font-medium text-muted'>
                       {t('models.series')}
                     </p>
@@ -452,7 +456,7 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
                         </div>
 
                         <p className='mt-3 line-clamp-3 min-h-[3.75rem] text-[11.5px] leading-5 text-muted'>
-                          {model.description || '—'}
+                          {model.description || t('models.fallbackDescription')}
                         </p>
 
                         {model.tags.length > 0 ? (
@@ -467,15 +471,11 @@ export function ModelsCatalogPage(props: { locale: Locale; models: PublicModel[]
 
                         <div className='mt-4 space-y-1.5 border-t border-line/70 pt-3 text-[10px] text-subtle'>
                           <div className='flex items-start justify-between gap-3'>
-                            <span>{t('models.availableGroups')}</span>
-                            <span className='text-right text-muted'>
-                              {model.groups.join(', ') || '—'}
-                            </span>
-                          </div>
-                          <div className='flex items-start justify-between gap-3'>
                             <span>{t('models.endpoints')}</span>
                             <span className='text-right font-mono text-muted'>
-                              {model.endpoints.map(endpointLabel).join(', ') || '—'}
+                              {model.endpoints
+                                .map((endpoint) => endpointLabel(endpoint, t))
+                                .join(', ') || '—'}
                             </span>
                           </div>
                         </div>

@@ -1847,5 +1847,6 @@
   "docs.errorCatalog.retryable": "再試行可否",
   "docs.errorCatalog.message": "既定のメッセージ",
   "docs.errorCatalog.retryableYes": "再試行可",
-  "docs.errorCatalog.retryableNo": "再試行不可"
+  "docs.errorCatalog.retryableNo": "再試行不可",
+  "models.fallbackDescription": "このモデルは現在のゲートウェイで利用できます。対応プロトコルと最新料金はモデル詳細ページで確認してください。"
 }

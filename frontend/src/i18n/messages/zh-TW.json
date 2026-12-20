@@ -1847,5 +1847,6 @@
   "docs.errorCatalog.retryable": "是否可重試",
   "docs.errorCatalog.message": "預設回傳訊息",
   "docs.errorCatalog.retryableYes": "可重試",
-  "docs.errorCatalog.retryableNo": "不建議重試"
+  "docs.errorCatalog.retryableNo": "不建議重試",
+  "models.fallbackDescription": "此模型已接入目前閘道，可在模型詳情頁查看支援的協定、呼叫範例與即時價格。"
 }

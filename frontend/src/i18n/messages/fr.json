@@ -1847,5 +1847,6 @@
   "docs.errorCatalog.retryable": "Réessayable",
   "docs.errorCatalog.message": "Message par défaut",
   "docs.errorCatalog.retryableYes": "Réessayable",
-  "docs.errorCatalog.retryableNo": "Ne pas réessayer"
+  "docs.errorCatalog.retryableNo": "Ne pas réessayer",
+  "models.fallbackDescription": "Disponible via cette passerelle. Consultez la page du modèle pour les protocoles pris en charge et les tarifs en direct."
 }
